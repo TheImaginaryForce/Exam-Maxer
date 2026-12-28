@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Exam Lock-In HQ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --bg: #0b0e14; --card: #131823; --card2: #1a2130; --border: #252f45;
+    --text: #e6edf7; --muted: #8b9bb4; --accent: #38bdf8; --accent2: #818cf8;
+    --good: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 78px; min-height: 100vh; }
+  header { padding: 12px 14px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; user-select: none; cursor: pointer; }
+  .pill { font-size: 11px; padding: 4px 9px; border-radius: 99px; background: var(--card2); border: 1px solid var(--border); color: var(--accent); font-weight: 700; }
+  main { padding: 12px; max-width: 680px; margin: 0 auto; }
+  .tab { display: none; } .tab.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 11px; }
+  .card h2 { font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .muted { color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { background: var(--accent); color: #05101a; border: none; border-radius: 9px; padding: 9px 12px; font-weight: 700; font-size: 12px; cursor: pointer; flex: 1; text-align: center; }
+  .btn.sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn.good { background: var(--good); color: #05220f; }
+  .btn.bad { background: var(--bad); color: #fff; }
+  .btn.warn { background: var(--warn); color: #1f1300; }
+  .btn.sm { padding: 6px 9px; font-size: 11px; flex: none; }
+  .del-btn { background: none; border: none; color: var(--muted); font-size: 14px; cursor: pointer; padding: 0 4px; }
+  input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-top: 4px; }
+  textarea { resize: vertical; min-height: 58px; }
+  .big-timer { font-size: 44px; font-weight: 800; text-align: center; letter-spacing: 2px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .bar-wrap { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; margin: 5px 0; border: 1px solid var(--border); }
+  .bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width .3s; }
+  .bar.good { background: var(--good); }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 7px 2px; z-index: 30; }
+  nav button { background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 3px 5px; }
+  nav button.active { color: var(--accent); }
+  .chap-item { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 9px; margin-top: 7px; }
+  .stage-dot { display: inline-block; padding: 3px 6px; font-size: 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); margin: 4px 3px 0 0; cursor: pointer; }
+  .stage-dot.done { background: rgba(34,197,94,0.18); border-color: var(--good); color: var(--good); }
+  .stage-dot.pending { background: rgba(245,158,11,0.18); border-color: var(--warn); color: var(--warn); }
+  .chat-box { height: 220px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 12px; }
+  .msg { margin-bottom: 6px; padding: 6px 8px; border-radius: 8px; background: var(--card2); word-break: break-word; }
+  .msg b { color: var(--accent); }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; padding: 14px; align-items: center; justify-content: center; overflow-y: auto; }
+  .modal.open { display: flex; }
+  .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 16px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; position: relative; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 6px; background: rgba(56,189,248,0.15); color: var(--accent); font-weight: 700; }
+  .heat-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .heat-cell { width: 18px; height: 18px; border-radius: 4px; background: var(--bad); opacity: 0.85; }
+  .heat-cell.mid { background: var(--warn); } .heat-cell.ok { background: var(--good); }
+  .pdf-stage { background: #000; border-radius: 10px; overflow: auto; max-height: 55vh; text-align: center; position: relative; border: 1px solid var(--border); }
+  #pdfCanvas { max-width: 100%; height: auto; }
+  .pdf-word-pop { position: sticky; top: 8px; z-index: 5; background: var(--warn); color: #1a1000; padding: 8px 12px; border-radius: 9px; font-weight: 800; font-size: 13px; display: none; margin: 8px; cursor: pointer; }
+  .test-lock { user-select: none; -webkit-user-select: none; }
+  .watermark { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; opacity: 0.06; transform: rotate(-25deg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
+  .dot.on { background: var(--good); }
+  .hidden { display: none !important; }
+  audio { width: 100%; height: 32px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="appTitle" onclick="handleTitleTap()">⚡ Exam Lock-In HQ</h1>
+  <div class="row">
+    <button class="btn sec sm" onclick="openModal('guideModal')">?</button>
+    <span class="pill" id="countdownPill">--d left</span>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: FOCUS -->
+  <section id="tab-focus" class="tab active">
+    <div class="card">
+      <h2><span>Morning Top-3 Queue</span><span class="badge" id="streakBadge">🔥 1d Streak</span></h2>
+      <div class="row">
+        <input id="top3Input" placeholder="Add a must-finish task for today..." style="margin:0;flex:1;" />
+        <button class="btn sm" onclick="addTop3()">+</button>
+      </div>
+      <div id="top3List" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>Focus Engine</span><span class="badge" id="modeBadge">6:1 Standard</span></h2>
+      <div class="row" style="margin-bottom:6px;">
+        <button class="btn sec sm" onclick="setMode(60,10,'6:1 Standard',false)">60m/10m</button>
+        <button class="btn sec sm" onclick="setMode(90,10,'9:1 Hardcore',false)">90m/10m</button>
+        <button class="btn sec sm" onclick="setMode(10,0,'Boring Break',false)">10m Break</button>
+        <button class="btn warn sm" onclick="setMode(120,0,'Exam Sim (2h)',true)">Exam Sim</button>
+      </div>
+      <div class="big-timer" id="timerDisplay">60:00</div>
+      <div class="grid2" style="margin-bottom:8px;">
+        <select id="focusSubj" style="margin:0;"></select>
+        <select id="studyTag" style="margin:0;">
+          <option value="active">Active Solving (≥60%)</option>
+          <option value="passive">Passive Reading</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="btn" id="startBtn" onclick="toggleTimer()">Start</button>
+        <button class="btn sec" onclick="resetTimer()">Reset</button>
+        <button class="btn sec sm" onclick="toggleNoise()" id="noiseBtn">🔇 Noise</button>
+      </div>
+      <p class="muted" style="margin-top:7px;">Pair with <b>Regain</b> Strict Mode. Leaving pauses the timer & logs a slip-up. Random 60s Proof-Checks block second-device AFK.</p>
+    </div>
+
+    <div class="card">
+      <h2><span>Daily Target & Active Split</span><span class="muted" id="dailyHoursLabel">0.0 / 4.5h</span></h2>
+      <div class="bar-wrap"><div class="bar" id="dailyBar"></div></div>
+      <div class="row" style="justify-content:space-between;margin-top:5px;">
+        <span class="muted">Active: <b id="activePct">0%</b></span>
+        <span class="muted">Integrity: <b id="integrityPct" style="color:var(--good);">100%</b></span>
+        <span class="muted">Slips: <b id="slipCount" style="color:var(--bad);">0</b></span>
+      </div>
+      <div class="bar-wrap"><div class="bar good" id="activeBar"></div></div>
+      <div id="subjBreakdown" class="muted" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>Locked Scroll Bank</span><span class="badge" id="bankStatus">LOCKED</span></h2>
+      <div class="grid2">
+        <div>
+          <div class="muted">Banked Minutes</div>
+          <div style="font-size:24px;font-weight:800;" id="bankMins">0 min</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <button class="btn good sm" onclick="cashOutScroll()">Cash Out</button>
+          <button class="btn bad sm" onclick="logSlipUp('Manual early scroll')">Scrolled Early</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: IN-APP PDF READER -->
+  <section id="tab-reader" class="tab">
+    <div class="card">
+      <h2><span>In-App Study PDF Reader</span><span class="badge" id="pdfPageBadge">Page 0/0</span></h2>
+      <p class="muted">Low-RAM single-page renderer. Auto 30s word-click checks run every 15–25 min while reading.</p>
+      <input type="file" id="studyPdfFile" accept=".pdf" />
+      <div class="row" style="margin:8px 0;">
+        <button class="btn sec sm" onclick="turnPdfPage(-1)">◀ Prev</button>
+        <button class="btn sec sm" onclick="turnPdfPage(1)">Next ▶</button>
+        <button class="btn sm" onclick="toggleFloatNotes()">📝 Notes</button>
+        <button class="btn warn sm" onclick="triggerPdfWordCheck()">Test 30s Check</button>
+      </div>
+      <div id="floatNotesBox" class="hidden" style="margin-bottom:8px;">
+        <textarea id="pdfScratchpad" placeholder="Quick formulas / notes from this PDF..." oninput="state.pdfNotes=this.value;save(false);"></textarea>
+      </div>
+      <div class="pdf-stage">
+        <div id="pdfWordPop" class="pdf-word-pop" onclick="passPdfWordCheck()"></div>
+        <canvas id="pdfCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SYLLABUS & HEATMAP -->
+  <section id="tab-syllabus" class="tab">
+    <div class="card">
+      <h2><span>Readiness Heatmap</span><span class="muted" id="masterySummary">0/0 Mastered</span></h2>
+      <div class="heat-grid" id="heatGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>PDF Portion & Date Sheet Auto-Sorter</h2>
+      <input type="file" id="portionPdfInput" accept=".pdf" />
+      <textarea id="rawPortionText" placeholder="Or paste lines like:&#10;Math 2027-02-18: Polynomials, Circles&#10;Science 2027-02-22: Force, Atoms"></textarea>
+      <button class="btn" style="margin-top:6px;width:100%;" onclick="parsePortionText()">Auto-Sort Portions</button>
+    </div>
+
+    <div class="card">
+      <h2>Chapters & Mastery Gate</h2>
+      <div class="row" id="subjTabs" style="margin-bottom:8px;"></div>
+      <div class="grid2" style="margin-bottom:6px;">
+        <input id="newChap" placeholder="Add chapter..." style="margin:0;" />
+        <input type="date" id="newExamDate" style="margin:0;" />
+      </div>
+      <button class="btn sm" style="width:100%;margin-bottom:8px;" onclick="addChapter()">+ Add to Selected Subject</button>
+      <div id="chapterList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Spaced-Repetition Queue (D+1, 3, 7, 21)</h2>
+      <div id="srQueue" class="muted">No mastered chapters queued yet.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SLEEP, PANIC SHEET & THEMES -->
+  <section id="tab-tools" class="tab">
+    <div class="card">
+      <h2>90-Minute Sleep Calculator & Nightly Debrief</h2>
+      <div class="grid2">
+        <div>
+          <label class="muted">Wake up at:</label>
+          <input type="time" id="wakeTime" value="06:30" />
+          <button class="btn sm" style="margin-top:5px;width:100%;" onclick="calcBedtimes()">Best Bedtimes</button>
+        </div>
+        <div>
+          <label class="muted">Sleeping now:</label>
+          <button class="btn sec sm" style="margin-top:21px;width:100%;" onclick="calcWakeFromNow()">Wake Alarms</button>
+        </div>
+      </div>
+      <div id="sleepResults" style="margin-top:8px;font-size:12px;"></div>
+      <button class="btn sec sm" style="margin-top:8px;width:100%;" onclick="showNightlyDebrief()">Generate Nightly Debrief</button>
+      <div id="debriefBox" class="muted" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Exam-Hall Panic Sheet (Errors & Marks)</h2>
+      <div class="grid2">
+        <select id="errSubj"></select>
+        <select id="errType">
+          <option>Conceptual Error</option><option>Silly Mistake</option><option>Forgot Formula</option><option>Time Ran Out</option>
+        </select>
+      </div>
+      <input id="errDesc" placeholder="Mistake or must-remember formula..." />
+      <div class="grid2" style="margin-top:5px;">
+        <input id="mockScore" placeholder="Mock Score (e.g. 68/80)" style="margin:0;" />
+        <button class="btn sm" onclick="addError()">Save to Panic Sheet</button>
+      </div>
+      <div id="errorList" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Custom Themes & Settings</h2>
+      <div class="row" style="margin-bottom:8px;">
+        <button class="btn sec sm" onclick="applyTheme('cyber')">Cyber</button>
+        <button class="btn sec sm" onclick="applyTheme('purple')">Purple</button>
+        <button class="btn sec sm" onclick="applyTheme('matrix')">Matrix</button>
+        <button class="btn sec sm" onclick="applyTheme('crimson')">Crimson</button>
+        <input type="color" id="customAccent" style="width:36px;height:28px;padding:2px;margin:0;" onchange="applyCustomAccent(this.value)" />
+      </div>
+      <div class="grid2">
+        <div><label class="muted">Exam Date:</label><input type="date" id="examDateInput" onchange="saveSettings()" /></div>
+        <div><label class="muted">Daily Goal (hrs):</label><input type="number" step="0.5" id="dailyGoalInput" onchange="saveSettings()" /></div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn sec sm" onclick="useFreezeToken()">❄️ Freeze (<span id="freezeCount">2</span>)</button>
+        <button class="btn sec sm" onclick="exportData()">Export JSON</button>
+        <label class="btn sec sm" style="cursor:pointer;">Import<input type="file" accept=".json" style="display:none;" onchange="importData(event)" /></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SQUAD & VOICE CHAT -->
+  <section id="tab-squad" class="tab">
+    <div id="pendingTestBanner" class="card hidden" style="border-color:var(--warn);">
+      <h2 style="color:var(--warn);">⚠️ Admin Mastery Test Assigned!</h2>
+      <p class="muted" id="pendingTestInfo"></p>
+      <button class="btn warn" style="width:100%;margin-top:8px;" onclick="openAssignedTest()">Take Test Now (Strict Lock)</button>
+    </div>
+
+    <div class="card">
+      <h2><span>Squad Room & Leaderboard</span><span class="badge" id="stakeBadge">Live Squad</span></h2>
+      <div class="grid2">
+        <input id="myName" placeholder="Your Name" />
+        <input id="roomCode" placeholder="6-Digit Room Code" />
+      </div>
+      <div class="row" style="margin-top:7px;">
+        <button class="btn sm" onclick="joinRoom()">Join / Sync</button>
+        <button class="btn warn sm" onclick="startDuel()">⚔️ 1v1 Duel</button>
+        <label class="muted" style="font-size:11px;display:flex;align-items:center;gap:4px;">
+          <input type="checkbox" id="muteChatFocus" checked style="width:auto;margin:0;" /> Mute in Focus
+        </label>
+      </div>
+      <p class="muted" id="cloudStatus" style="margin-top:5px;">Authenticating with cloud...</p>
+      <div id="leaderboard" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Squad Chat & Voice Notes (15s max)</h2>
+      <div class="chat-box" id="chatBox"></div>
+      <div class="row" style="margin-bottom:6px;">
+        <button class="btn sec sm" onclick="quickMsg('Finished 90m focus 🔥')">+90m Done</button>
+        <button class="btn sec sm" onclick="quickMsg('Anyone for a mock test?')">Mock Test?</button>
+        <button class="btn bad sm" id="voiceBtn" onclick="toggleVoiceNote()">🎤 Record Voice</button>
+      </div>
+      <div class="row">
+        <input id="chatInput" placeholder="Message squad..." style="margin:0;flex:1;" />
+        <button class="btn sm" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEALTH ADMIN PANEL (HIDDEN UNTIL 5-TAP + PIN 3099) -->
+  <section id="tab-admin" class="tab">
+    <div class="card" style="border-color:var(--accent2);">
+      <h2><span>🛡️ Admin HQ (Private)</span><button class="btn bad sm" onclick="hideAdmin()">Hide Admin</button></h2>
+      <p class="muted">Device UID: <b id="adminUidLabel" style="color:var(--accent);">Loading...</b></p>
+    </div>
+
+    <div class="card">
+      <h2><span>Schroeder: Thermal Physics</span><span class="badge" id="schroederBadge">LOCKED</span></h2>
+      <div class="row" style="justify-content:space-between;">
+        <span class="muted">Today: <b id="schroederMins">0</b> / 45m cap (Freezes at D-21)</span>
+        <button class="btn sec sm" onclick="logSchroeder(15)">+15m</button>
+      </div>
+      <div class="row" style="margin-top:5px;">
+        <input id="schroederNote" placeholder="Page / Problem (e.g. Ch 1, Prob 1.12)" style="margin:0;flex:1;" />
+        <button class="btn sm" onclick="state.schroederNote=document.getElementById('schroederNote').value;save();">Save</button>
+      </div>
+      <textarea id="adminScratch" placeholder="Private Admin Scratchpad (never synced)..." style="margin-top:6px;" oninput="state.adminScratch=this.value;save(false);"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Mastery Requests & Test Builder</h2>
+      <div id="adminRequests" class="muted" style="margin-bottom:8px;">No pending mastery requests.</div>
+      <div class="grid2">
+        <input id="testTargetUser" placeholder="Target friend name" />
+        <input id="testChapName" placeholder="Chapter name" />
+      </div>
+      <textarea id="testQuestionsRaw" placeholder="One question per line:&#10;Q1: State Newton's 2nd law?&#10;Q2: Derive s = ut + 1/2 at^2"></textarea>
+      <div class="row" style="margin-top:6px;">
+        <button class="btn sm" onclick="pushMasteryTest()">Push Test</button>
+        <button class="btn sec sm" onclick="saveTestToBank()">Save Bank</button>
+        <button class="btn sec sm" onclick="pushSyllabusToRoom()">Push Syllabus</button>
+      </div>
+      <div id="adminTestBank" class="muted" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Squad Master View & Submissions</h2>
+      <button class="btn sec sm" style="margin-bottom:8px;" onclick="exportWeeklyReport()">📋 Copy Weekly Report</button>
+      <div id="adminMasterView" class="muted">Waiting for squad data...</div>
+      <div id="adminSubmissions" style="margin-top:8px;"></div>
+    </div>
+  </section>
+</main>
+
+<!-- FEATURE EXPLAINER MODAL -->
+<div class="modal" id="guideModal">
+  <div class="modal-box">
+    <h2 style="margin-bottom:8px;">🚀 Welcome to Exam Lock-In HQ</h2>
+    <p class="muted" style="margin-bottom:8px;">Built to crush hard exams without burning out or getting trapped in scrolling:</p>
+    <div class="msg"><b>⏱️ Focus & Scroll Bank:</b> Study 60m or 90m to bank 10m of guilt-free scrolling. Vault unlocks only after hitting your daily goal.</div>
+    <div class="msg"><b>🛡️ Anti-Cheat & Integrity %:</b> Random 60s Proof-Checks and 30s PDF Word-Clicks verify real focus. Leaving drops Integrity %.</div>
+    <div class="msg"><b>📖 In-App PDF Reader:</b> Read textbooks inside the app with a floating scratchpad so you never switch apps.</div>
+    <div class="msg"><b>📚 Syllabus & Mastery Tests:</b> Upload portion PDFs to auto-sort by exam date. Claiming Mastered triggers a focus-locked test.</div>
+    <div class="msg"><b>🌙 90-Min Sleep & Squad Chat:</b> Plan optimal sleep cycles, log errors, and compete via live leaderboard & voice notes.</div>
+    <button class="btn" style="width:100%;margin-top:10px;" onclick="state.seenGuide=true;save();closeModal('guideModal');">Let's Lock In</button>
+  </div>
+</div>
+
+<!-- PROOF OF FOCUS MODAL -->
+<div class="modal" id="proofModal">
+  <div class="modal-box">
+    <h2>⚠️ Proof-of-Focus Check</h2>
+    <p class="muted">Enter this code within <b id="proofCountdown">60</b>s to prove you're actively studying:</p>
+    <div style="font-size:32px;font-weight:800;text-align:center;letter-spacing:6px;margin:10px 0;color:var(--accent);" id="proofCode">4829</div>
+    <input id="proofInput" placeholder="4-digit code" inputmode="numeric" />
+    <button class="btn good" style="width:100%;margin-top:10px;" onclick="verifyProof()">Verify Focus</button>
+  </div>
+</div>
+
+<!-- STRICT ADMIN MASTERY TEST MODAL -->
+<div class="modal" id="activeTestModal">
+  <div class="modal-box test-lock">
+    <div class="watermark" id="testWatermark"></div>
+    <h2>🔒 Strict Mastery Test</h2>
+    <p class="muted">Do NOT switch apps, open split-screen, or pull up overlays. Focus breaches are logged. <b id="testTimerDisp" style="color:var(--warn);"></b></p>
+    <div id="testQuestionsArea" style="margin-top:10px;"></div>
+    <p class="muted" style="margin-top:6px;">Focus Breaches: <b id="testBreachCount" style="color:var(--bad);">0</b></p>
+    <button class="btn good" style="width:100%;margin-top:10px;" onclick="submitAssignedTest()">Submit Test</button>
+  </div>
+</div>
+
+<!-- HIDDEN ADMIN PIN MODAL -->
+<div class="modal" id="adminPinModal">
+  <div class="modal-box">
+    <h2>🔑 Admin Unlock</h2>
+    <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" inputmode="numeric" />
+    <div class="row" style="margin-top:10px;">
+      <button class="btn sec" onclick="closeModal('adminPinModal')">Cancel</button>
+      <button class="btn" onclick="verifyAdminPin()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<nav id="bottomNav">
+  <button class="active" onclick="switchTab('focus',this)"><span>⏱️</span>Focus</button>
+  <button onclick="switchTab('reader',this)"><span>📖</span>PDF</button>
+  <button onclick="switchTab('syllabus',this)"><span>📚</span>Syllabus</button>
+  <button onclick="switchTab('tools',this)"><span>🌙</span>Tools</button>
+  <button onclick="switchTab('squad',this)"><span>🏆</span>Squad</button>
+  <button id="adminNavBtn" class="hidden" onclick="switchTab('admin',this)"><span>🛡️</span>Admin</button>
+</nav>
+
+<script>
+// === PDF.JS WORKER FIX ===
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+// === LIVE FIREBASE CONFIGURATION ===
+const firebaseConfig = {
+  apiKey: "AIzaSyD5Tprdy4st361Vbd1QxH6-S10V6KiDhVY",
+  authDomain: "exam-lockin.firebaseapp.com",
+  databaseURL: "https://exam-lockin-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "exam-lockin",
+  storageBucket: "exam-lockin.firebasestorage.app",
+  messagingSenderId: "224030308390",
+  appId: "1:224030308390:web:e8d1b37f882a8e22970ee7"
+};
+const ADMIN_PIN = "3099";
+
+let db = null, auth = null, currentUid = null, serverOffset = 0, activeRefs = [];
+function nowMs() { return Date.now() + serverOffset; }
+function localDateKey(ms = nowMs()) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function safeKey(str) { return String(str || "User").trim().replace(/[.#$\[\]\/]/g, "_") || "User"; }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+const THEMES = {
+  cyber:   { bg:'#0b0e14', card:'#131823', card2:'#1a2130', accent:'#38bdf8', accent2:'#818cf8' },
+  purple:  { bg:'#0d0a16', card:'#171226', card2:'#211a36', accent:'#a855f7', accent2:'#ec4899' },
+  matrix:  { bg:'#060f09', card:'#0c1c12', card2:'#132b1c', accent:'#22c55e', accent2:'#4ade80' },
+  crimson: { bg:'#14090b', card:'#211014', card2:'#2e171c', accent:'#f43f5e', accent2:'#fb923c' }
+};
+const DEFAULT_SUBJECTS = ["Math", "Science", "Social Science", "English", "Hindi", "Kannada"];
+const STAGES = ["Read", "Problems", "Feynman", "Timed Test", "Mastered"];
+
+let state = JSON.parse(localStorage.getItem('examLockInV2') || 'null') || {
+  seenGuide: false, theme: 'cyber', customAccent: '',
+  examDate: "2027-02-20", dailyGoalHrs: 4.5, todayKey: localDateKey(),
+  streak: 1, freezeTokens: 2, activeMins: 0, passiveMins: 0, bankMins: 0,
+  slips: 0, proofPassed: 0, proofMissed: 0, subjMins: {}, top3: [],
+  schroederMins: 0, schroederNote: "", adminScratch: "",
+  subjects: DEFAULT_SUBJECTS, selectedSubj: "Math",
+  chapters: [{ id: 1, subj: "Math", name: "Sample Chapter", examDate: "2027-02-18", stages: [true,false,false,false,false], pendingAdmin: false, masteredAt: null }],
+  errors: [], pdfPage: 1, pdfNotes: "",
+  myName: "Jagan", roomCode: "NEON27", testBank: [],
+  chat: [{ name: "System", text: "Connecting to live squad room..." }]
+};
+
+const todayNow = localDateKey();
+if (state.todayKey !== todayNow) {
+  if (state.activeMins + state.passiveMins >= 30) state.streak++;
+  state.todayKey = todayNow; state.activeMins = 0; state.passiveMins = 0;
+  state.schroederMins = 0; state.slips = 0; state.proofMissed = 0; state.top3 = [];
+}
+
+function save(render = true) {
+  localStorage.setItem('examLockInV2', JSON.stringify(state));
+  if (render) renderAll();
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+// === THEMES ===
+function applyTheme(k) {
+  const t = THEMES[k] || THEMES.cyber; state.theme = k; state.customAccent = '';
+  Object.entries(t).forEach(([p,v]) => document.documentElement.style.setProperty('--' + p, v));
+  save(false);
+}
+function applyCustomAccent(hex) { state.customAccent = hex; document.documentElement.style.setProperty('--accent', hex); save(false); }
+
+// === STEALTH ADMIN (5-TAP TITLE + PIN 3099) ===
+let titleTaps = 0, tapTimer = null, isAdminUnlocked = false;
+function handleTitleTap() {
+  titleTaps++; clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { titleTaps = 0; }, 1200);
+  if (titleTaps >= 5) { titleTaps = 0; openModal('adminPinModal'); }
+}
+function verifyAdminPin() {
+  if (document.getElementById('adminPinInput').value === ADMIN_PIN) {
+    isAdminUnlocked = true;
+    document.getElementById('adminNavBtn').classList.remove('hidden');
+    document.getElementById('adminPinInput').value = "";
+    closeModal('adminPinModal');
+    switchTab('admin', document.getElementById('adminNavBtn'));
+    attachAdminListeners();
+  } else { alert("Invalid PIN"); }
+}
+function hideAdmin() {
+  isAdminUnlocked = false;
+  document.getElementById('adminNavBtn').classList.add('hidden');
+  switchTab('focus', document.querySelector('nav button'));
+}
+
+// === FOCUS ENGINE (DRIFT-FREE TIMER + PROOF-OF-FOCUS) ===
+let ratioStudy = 60, ratioReward = 10, isExamSim = false, timerSecs = 3600, endTimeMs = 0;
+let timerInterval = null, running = false, elapsedSecs = 0, nextProofAt = 0, proofCode = "", proofTimer = null;
+
+function setMode(study, reward, label, sim) {
+  if (running) resetTimer();
+  ratioStudy = study; ratioReward = reward; isExamSim = sim; timerSecs = study * 60;
+  document.getElementById('modeBadge').textContent = label;
+  updateTimerUI();
+}
+function updateTimerUI() {
+  const s = Math.max(0, timerSecs);
+  document.getElementById('timerDisplay').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+function toggleTimer() {
+  if (running) {
+    if (isExamSim) { alert("Pause is disabled in Exam Simulation Mode!"); return; }
+    clearInterval(timerInterval); running = false;
+    document.getElementById('startBtn').textContent = "Resume";
+    syncToCloud('Idle');
+  } else {
+    running = true;
+    endTimeMs = Date.now() + timerSecs * 1000;
+    document.getElementById('startBtn').textContent = isExamSim ? "Sim Locked" : "Pause";
+    syncToCloud(isExamSim ? 'Exam Sim' : 'In Focus');
+    if ((ratioReward > 0 || isExamSim) && nextProofAt === 0) {
+      nextProofAt = elapsedSecs + (20 + Math.floor(Math.random() * 15)) * 60;
+    }
+    timerInterval = setInterval(() => {
+      const rem = Math.round((endTimeMs - Date.now()) / 1000);
+      const diff = timerSecs - rem;
+      if (diff > 0) { timerSecs = rem; elapsedSecs += diff; }
+      if ((ratioReward > 0 || isExamSim) && elapsedSecs >= nextProofAt) {
+        triggerProofCheck();
+        nextProofAt = elapsedSecs + (20 + Math.floor(Math.random() * 15)) * 60;
+      }
+      if (timerSecs <= 0) {
+        clearInterval(timerInterval); running = false;
+        document.getElementById('startBtn').textContent = "Start";
+        if (ratioReward > 0 || isExamSim) {
+          const subj = document.getElementById('focusSubj').value || state.selectedSubj;
+          const tag = document.getElementById('studyTag').value;
+          if (tag === 'active' || isExamSim) state.activeMins += ratioStudy; else state.passiveMins += ratioStudy;
+          state.subjMins[subj] = (state.subjMins[subj] || 0) + ratioStudy;
+          state.bankMins += ratioReward;
+          syncToCloud('Idle');
+          alert(isExamSim ? "Exam Sim complete! Log marks in Tools -> Panic Sheet." : `Done! +${ratioStudy}m (${subj}), +${ratioReward}m banked.`);
+        } else { alert("Break over! Lock back in."); }
+        timerSecs = ratioStudy * 60; elapsedSecs = 0; nextProofAt = 0; save();
+      }
+      updateTimerUI();
+    }, 1000);
+  }
+}
+function resetTimer() {
+  clearInterval(timerInterval); running = false;
+  timerSecs = ratioStudy * 60; elapsedSecs = 0; nextProofAt = 0;
+  document.getElementById('startBtn').textContent = "Start";
+  updateTimerUI(); syncToCloud('Idle');
+}
+
+function triggerProofCheck() {
+  proofCode = String(1000 + Math.floor(Math.random() * 9000));
+  document.getElementById('proofCode').textContent = proofCode;
+  document.getElementById('proofInput').value = "";
+  let left = 60; document.getElementById('proofCountdown').textContent = left;
+  openModal('proofModal');
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  clearInterval(proofTimer);
+  proofTimer = setInterval(() => {
+    left--; document.getElementById('proofCountdown').textContent = left;
+    if (left <= 0) {
+      clearInterval(proofTimer); closeModal('proofModal');
+      state.proofMissed++; if (running && !isExamSim) toggleTimer();
+      logSlipUp('Missed Proof-Check');
+    }
+  }, 1000);
+}
+function verifyProof() {
+  if (document.getElementById('proofInput').value.trim() === proofCode) {
+    clearInterval(proofTimer); state.proofPassed++; closeModal('proofModal'); save();
+  } else { alert("Wrong code!"); }
+}
+function logSlipUp(reason) {
+  state.slips++;
+  if (state.slips === 1) state.bankMins = Math.max(0, state.bankMins - 5);
+  else if (state.slips === 2) state.bankMins = Math.floor(state.bankMins / 2);
+  syncToCloud('Idle'); save();
+  alert(`Slip-up #${state.slips} (${reason}). ${state.slips >= 3 ? 'AFK Suspect tag applied on leaderboard!' : 'Scroll Bank penalized.'}`);
+}
+function calcIntegrity() {
+  const total = state.proofPassed + state.proofMissed + state.slips;
+  return total === 0 ? 100 : Math.max(0, Math.round((state.proofPassed / total) * 100));
+}
+function cashOutScroll() {
+  if ((state.activeMins + state.passiveMins) / 60 < state.dailyGoalHrs) {
+    alert(`Vault locked until you hit ${state.dailyGoalHrs}h today.`); return;
+  }
+  if (state.bankMins <= 0) { alert("No banked minutes."); return; }
+  const m = state.bankMins; state.bankMins = 0; save();
+  alert(`Unlocked ${m}m! Stop when your timer rings.`);
+}
+
+// App-leave & Focus Breach Detection
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (activeTestData) recordTestBreach('App Switched / Minimized');
+    else if (running && (ratioReward > 0 || isExamSim)) {
+      if (!isExamSim) toggleTimer();
+      logSlipUp('Left app during focus');
+    }
+  }
+});
+window.addEventListener('blur', () => { if (activeTestData) recordTestBreach('Overlay / Split-Screen Focus Loss'); });
+
+// Offline Brown Noise
+let audioCtx = null, noiseNode = null;
+function toggleNoise() {
+  if (noiseNode) { noiseNode.stop(); noiseNode = null; document.getElementById('noiseBtn').textContent = "🔇 Noise"; return; }
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  const buf = audioCtx.createBuffer(1, 2 * audioCtx.sampleRate, audioCtx.sampleRate), out = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < out.length; i++) { const w = Math.random() * 2 - 1; out[i] = (last + 0.02 * w) / 1.02; last = out[i]; out[i] *= 2.5; }
+  noiseNode = audioCtx.createBufferSource(); noiseNode.buffer = buf; noiseNode.loop = true;
+  noiseNode.connect(audioCtx.destination); noiseNode.start();
+  document.getElementById('noiseBtn').textContent = "🔊 Noise";
+}
+
+// === IN-APP PDF READER (AUTO 30s WORD-CLICK) ===
+let loadedPdf = null, pdfWordTimer = null, pdfAutoLoop = null, currentPageWords = [];
+document.getElementById('studyPdfFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f || !window.pdfjsLib) return;
+  try {
+    loadedPdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    state.pdfPage = Math.min(Math.max(1, state.pdfPage || 1), loadedPdf.numPages);
+    renderPdfPage(state.pdfPage);
+    syncToCloud('In PDF');
+    scheduleAutoPdfCheck();
+  } catch (err) { alert("Could not open PDF. Make sure internet is on once so PDF.js loads."); }
+});
+async function renderPdfPage(num) {
+  if (!loadedPdf) return;
+  const page = await loadedPdf.getPage(num);
+  const vp = page.getViewport({ scale: 1.3 });
+  const c = document.getElementById('pdfCanvas'), ctx = c.getContext('2d');
+  c.width = vp.width; c.height = vp.height;
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  const tc = await page.getTextContent();
+  currentPageWords = tc.items.map(i => i.str.trim()).filter(w => w.length > 4);
+  state.pdfPage = num;
+  document.getElementById('pdfPageBadge').textContent = `Page ${num}/${loadedPdf.numPages}`;
+  save(false);
+}
+function turnPdfPage(d) { if (!loadedPdf) return; const n = state.pdfPage + d; if (n >= 1 && n <= loadedPdf.numPages) renderPdfPage(n); }
+function toggleFloatNotes() { document.getElementById('floatNotesBox').classList.toggle('hidden'); }
+function scheduleAutoPdfCheck() {
+  clearTimeout(pdfAutoLoop);
+  const delay = (15 + Math.floor(Math.random() * 10)) * 60000;
+  pdfAutoLoop = setTimeout(() => {
+    if (loadedPdf && document.getElementById('tab-reader').classList.contains('active')) triggerPdfWordCheck();
+    scheduleAutoPdfCheck();
+  }, delay);
+}
+function triggerPdfWordCheck() {
+  const word = currentPageWords.length ? currentPageWords[Math.floor(Math.random() * currentPageWords.length)] : "FOCUS";
+  const pop = document.getElementById('pdfWordPop');
+  let sec = 30; pop.style.display = 'block'; pop.textContent = `⚡ TAP WORD: "${word}" (${sec}s)`;
+  if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+  clearInterval(pdfWordTimer);
+  pdfWordTimer = setInterval(() => {
+    sec--; pop.textContent = `⚡ TAP WORD: "${word}" (${sec}s)`;
+    if (sec <= 0) { clearInterval(pdfWordTimer); pop.style.display = 'none'; state.proofMissed++; logSlipUp('Missed 30s PDF Word-Click'); }
+  }, 1000);
+}
+function passPdfWordCheck() { clearInterval(pdfWordTimer); document.getElementById('pdfWordPop').style.display = 'none'; state.proofPassed++; save(); }
+
+// === SYLLABUS, PDF AUTO-SORTER & MASTERY ===
+document.getElementById('portionPdfInput').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f || !window.pdfjsLib) return;
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    let txt = "";
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const p = await pdf.getPage(i);
+      txt += (await p.getTextContent()).items.map(x => x.str).join(' ') + "\n";
+    }
+    document.getElementById('rawPortionText').value = txt;
+    alert("PDF text extracted! Review lines and tap Auto-Sort.");
+  } catch (err) { alert("Failed to read PDF. Try pasting the text manually."); }
+});
+function parsePortionText() {
+  const lines = document.getElementById('rawPortionText').value.split('\n').map(l => l.trim()).filter(Boolean);
+  let count = 0;
+  lines.forEach(line => {
+    const dm = line.match(/(\d{4}-\d{2}-\d{2})/), examDate = dm ? dm[1] : state.examDate;
+    const subj = state.subjects.find(s => line.toLowerCase().includes(s.toLowerCase())) || state.selectedSubj;
+    (line.includes(':') ? line.split(':').slice(1).join(':').split(',') : [line]).forEach(p => {
+      if (p.trim().length > 2) {
+        state.chapters.push({ id: Date.now() + Math.random(), subj, name: p.trim(), examDate, stages: [false,false,false,false,false], pendingAdmin: false, masteredAt: null });
+        count++;
+      }
+    });
+  });
+  state.chapters.sort((a,b) => (a.examDate || '9999').localeCompare(b.examDate || '9999'));
+  alert(`Sorted ${count} chapters by exam date.`); save();
+}
+function addChapter() {
+  const name = document.getElementById('newChap').value.trim(); if (!name) return;
+  state.chapters.push({ id: Date.now(), subj: state.selectedSubj, name, examDate: document.getElementById('newExamDate').value || state.examDate, stages: [false,false,false,false,false], pendingAdmin: false, masteredAt: null });
+  state.chapters.sort((a,b) => (a.examDate || '9999').localeCompare(b.examDate || '9999'));
+  document.getElementById('newChap').value = ""; save();
+}
+function delChapter(id) { state.chapters = state.chapters.filter(c => c.id !== id); save(); }
+function toggleStage(id, idx) {
+  const ch = state.chapters.find(c => c.id === id); if (!ch) return;
+  if (idx === 4 && !ch.stages[4]) {
+    if ((state.subjMins[ch.subj] || 0) < 30 && !isAdminUnlocked) {
+      alert(`Minimum Time Gate: Log at least 30m of study on ${ch.subj} before claiming Mastery.`); return;
+    }
+    if (isAdminUnlocked) { ch.stages[4] = true; ch.pendingAdmin = false; ch.masteredAt = todayNow; save(); return; }
+    ch.pendingAdmin = true;
+    if (db && currentUid) {
+      db.ref(`rooms/${safeKey(state.roomCode)}/masteryRequests`).push({ user: state.myName, subj: ch.subj, chap: ch.name, ts: nowMs() });
+    }
+    quickMsg(`🎯 Claimed Mastery on ${ch.subj}: ${ch.name} — awaiting Admin Test!`);
+    save(); return;
+  }
+  ch.stages[idx] = !ch.stages[idx]; save();
+}
+
+// === ADMIN MASTERY TESTS, APPROVALS & STRICT LOCK ===
+let activeTestData = null, testBreaches = [], testTimerInt = null;
+function prefillTest(user, chap) {
+  document.getElementById('testTargetUser').value = user;
+  document.getElementById('testChapName').value = chap;
+}
+function pushMasteryTest() {
+  const user = document.getElementById('testTargetUser').value.trim();
+  const chap = document.getElementById('testChapName').value.trim();
+  const qs = document.getElementById('testQuestionsRaw').value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!user || !qs.length) { alert("Enter target name & questions."); return; }
+  if (!db || !currentUid) { alert("Not connected to Firebase."); return; }
+  db.ref(`rooms/${safeKey(state.roomCode)}/tests/${safeKey(user)}`).set({
+    chap: chap || "Mastery Check", qs, created: nowMs(), perQSec: 90
+  }).then(() => alert(`Test pushed to ${user}!`))
+    .catch(err => alert("Permission denied — verify your UID in Firebase Rules."));
+}
+function saveTestToBank() {
+  const chap = document.getElementById('testChapName').value.trim();
+  const qs = document.getElementById('testQuestionsRaw').value.trim();
+  if (!chap || !qs) return;
+  state.testBank.push({ chap, qs }); save();
+}
+function loadTestFromBank(idx) {
+  const t = state.testBank[idx]; if (!t) return;
+  document.getElementById('testChapName').value = t.chap;
+  document.getElementById('testQuestionsRaw').value = t.qs;
+}
+function approveMastery(user, chap, subKey, passed) {
+  if (!db) return;
+  db.ref(`rooms/${safeKey(state.roomCode)}/tests/${safeKey(user)}_result`).set({ chap, passed, ts: nowMs() })
+    .then(() => {
+      quickMsg(passed ? `✅ Admin APPROVED Mastery for ${user} (${chap})!` : `❌ Admin REJECTED Mastery for ${user} (${chap}) — revise & retry.`);
+      if (subKey) db.ref(`rooms/${safeKey(state.roomCode)}/submissions/${subKey}`).remove();
+    }).catch(() => alert("Admin permission required in Firebase Rules."));
+}
+function openAssignedTest() {
+  if (!activeTestData) return;
+  testBreaches = []; document.getElementById('testBreachCount').textContent = "0";
+  document.getElementById('testWatermark').textContent = `${state.myName} • ${state.roomCode}`;
+  document.getElementById('testQuestionsArea').innerHTML = activeTestData.qs.map((q,i) =>
+    `<div style="margin-bottom:8px;"><b>${esc(q)}</b><textarea id="tAns${i}" placeholder="Your answer..."></textarea></div>`
+  ).join('');
+  let secs = activeTestData.qs.length * (activeTestData.perQSec || 90);
+  clearInterval(testTimerInt);
+  testTimerInt = setInterval(() => {
+    secs--;
+    document.getElementById('testTimerDisp').textContent = `${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
+    if (secs <= 0) submitAssignedTest();
+  }, 1000);
+  syncToCloud('Taking Test'); openModal('activeTestModal');
+}
+function recordTestBreach(type) {
+  testBreaches.push(`${new Date(nowMs()).toLocaleTimeString()} - ${type}`);
+  document.getElementById('testBreachCount').textContent = testBreaches.length;
+}
+function submitAssignedTest() {
+  clearInterval(testTimerInt);
+  if (!activeTestData) return;
+  const answers = activeTestData.qs.map((q,i) => ({ q, a: document.getElementById('tAns'+i)?.value || '' }));
+  if (db && currentUid) {
+    db.ref(`rooms/${safeKey(state.roomCode)}/submissions`).push({
+      user: state.myName, chap: activeTestData.chap, answers, breaches: testBreaches, ts: nowMs()
+    });
+  }
+  activeTestData = null;
+  document.getElementById('pendingTestBanner').classList.add('hidden');
+  closeModal('activeTestModal'); syncToCloud('Idle');
+  alert("Test submitted to Admin for review!");
+}
+function pushSyllabusToRoom() {
+  if (!db || !currentUid) { alert("Not connected to Firebase."); return; }
+  db.ref(`rooms/${safeKey(state.roomCode)}/sharedSyllabus`).set(state.chapters)
+    .then(() => alert("Syllabus pushed to everyone in the room!"))
+    .catch(() => alert("Permission denied — verify your UID in Firebase Rules."));
+}
+function exportWeeklyReport() {
+  const txt = `📊 Weekly Squad Report (${state.roomCode})\n${document.getElementById('adminMasterView').innerText}`;
+  navigator.clipboard?.writeText(txt); alert("Weekly report copied to clipboard!");
+}
+
+// === SLEEP, DEBRIEF, TOP-3, ERRORS & SCHROEDER ===
+function addTop3() {
+  const v = document.getElementById('top3Input').value.trim();
+  if (!v || state.top3.length >= 3) return;
+  state.top3.push({ t: v, d: false }); document.getElementById('top3Input').value = ""; save();
+}
+function delTop3(i) { state.top3.splice(i, 1); save(); }
+function fmtT(d) { return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+function calcBedtimes() {
+  const [h,m] = document.getElementById('wakeTime').value.split(':').map(Number), w = new Date(); w.setHours(h,m,0,0);
+  document.getElementById('sleepResults').innerHTML = [6,5,4].map(c => `<div>• <b>${fmtT(new Date(w - (c*90+15)*60000))}</b> (${c*1.5}h)</div>`).join('');
+}
+function calcWakeFromNow() {
+  const n = Date.now();
+  document.getElementById('sleepResults').innerHTML = [3,4,5].map(c => `<div>• <b>${fmtT(new Date(n + (c*90+15)*60000))}</b> (${c*1.5}h${c<4?' ⚠️Low':''})</div>`).join('');
+}
+function showNightlyDebrief() {
+  const h = ((state.activeMins + state.passiveMins) / 60).toFixed(1);
+  document.getElementById('debriefBox').innerHTML = `<div class="msg"><b>Debrief:</b> ${h}/${state.dailyGoalHrs}h studied • ${calcIntegrity()}% Integrity • ${state.top3.filter(x=>x.d).length}/${state.top3.length} Top-3 done.</div>`;
+}
+function addError() {
+  const d = document.getElementById('errDesc').value.trim(), sc = document.getElementById('mockScore').value.trim();
+  if (!d && !sc) return;
+  state.errors.unshift({ subj: document.getElementById('errSubj').value, type: document.getElementById('errType').value, desc: d, score: sc, date: todayNow });
+  document.getElementById('errDesc').value = ""; document.getElementById('mockScore').value = ""; save();
+}
+function delError(i) { state.errors.splice(i, 1); save(); }
+function useFreezeToken() {
+  if (state.freezeTokens <= 0) { alert("No tokens left."); return; }
+  state.freezeTokens--; state.streak++; save(); alert("Streak Freeze applied!");
+}
+function daysLeft() { return Math.ceil((new Date(state.examDate + "T00:00:00") - new Date(nowMs())) / 86400000); }
+function logSchroeder(m) {
+  if (daysLeft() <= 21) { alert("Auto-frozen (within 21 days of exam)."); return; }
+  if ((state.activeMins + state.passiveMins) / 60 < state.dailyGoalHrs) { alert("Hit daily exam goal first!"); return; }
+  if (state.schroederMins + m > 45) { alert("45m daily cap reached."); return; }
+  state.schroederMins += m; save();
+}
+
+// === SQUAD, LIVE SYNC & VOICE NOTES ===
+let mediaRec = null, audioChunks = [], voiceStopTimer = null;
+async function toggleVoiceNote() {
+  const btn = document.getElementById('voiceBtn');
+  if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); clearTimeout(voiceStopTimer); btn.textContent = "🎤 Record Voice"; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+    mediaRec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    audioChunks = [];
+    mediaRec.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const reader = new FileReader();
+      reader.onloadend = () => sendChat(null, reader.result);
+      reader.readAsDataURL(new Blob(audioChunks, { type: mime || 'audio/webm' }));
+    };
+    mediaRec.start(); btn.textContent = "⏹️ Stop (15s max)";
+    voiceStopTimer = setTimeout(() => { if (mediaRec && mediaRec.state === 'recording') toggleVoiceNote(); }, 15000);
+  } catch (e) { alert("Mic permission needed for voice notes."); }
+}
+
+function clearFirebaseListeners() { activeRefs.forEach(r => r.off()); activeRefs = []; }
+function trackRef(ref, cb) { ref.on('value', cb); activeRefs.push(ref); }
+
+function joinRoom() {
+  state.myName = document.getElementById('myName').value.trim() || state.myName || "Jagan";
+  state.roomCode = (document.getElementById('roomCode').value.trim() || state.roomCode || "NEON27").toUpperCase();
+  save(false);
+  if (!db || !currentUid) {
+    document.getElementById('cloudStatus').textContent = "Waiting for Firebase sign-in..."; return;
+  }
+  clearFirebaseListeners();
+  const rKey = safeKey(state.roomCode), uKey = safeKey(state.myName);
+  document.getElementById('cloudStatus').textContent = `Live Synced: Room ${state.roomCode}`;
+  syncToCloud(running ? 'In Focus' : 'Idle');
+
+  trackRef(db.ref(`rooms/${rKey}/members`), s => {
+    const val = s.val() || {};
+    renderLeaderboard(val);
+    if (isAdminUnlocked) renderAdminMaster(val);
+  });
+  trackRef(db.ref(`rooms/${rKey}/chat`).limitToLast(25), s => renderChat(Object.values(s.val() || {})));
+  trackRef(db.ref(`rooms/${rKey}/tests/${uKey}`), s => {
+    const val = s.val();
+    if (val && val.qs) {
+      activeTestData = val;
+      document.getElementById('pendingTestBanner').classList.remove('hidden');
+      document.getElementById('pendingTestInfo').textContent = `Chapter: ${val.chap} (${val.qs.length} questions)`;
+    } else {
+      activeTestData = null;
+      document.getElementById('pendingTestBanner').classList.add('hidden');
+    }
+  });
+  trackRef(db.ref(`rooms/${rKey}/tests/${uKey}_result`), s => {
+    const res = s.val(); if (!res) return;
+    const ch = state.chapters.find(c => c.name === res.chap);
+    if (ch && ch.pendingAdmin) {
+      ch.pendingAdmin = false;
+      if (res.passed) { ch.stages[4] = true; ch.masteredAt = todayNow; }
+      save();
+    }
+  });
+  trackRef(db.ref(`rooms/${rKey}/sharedSyllabus`), s => {
+    const shared = s.val();
+    if (Array.isArray(shared) && shared.length && !isAdminUnlocked) {
+      let added = 0;
+      shared.forEach(sc => {
+        if (!state.chapters.some(c => c.subj === sc.subj && c.name === sc.name)) {
+          state.chapters.push({ id: Date.now() + Math.random(), subj: sc.subj, name: sc.name, examDate: sc.examDate, stages: [false,false,false,false,false], pendingAdmin: false, masteredAt: null });
+          added++;
+        }
+      });
+      if (added > 0) { state.chapters.sort((a,b) => (a.examDate || '9999').localeCompare(b.examDate || '9999')); save(); }
+    }
+  });
+  if (isAdminUnlocked) attachAdminListeners();
+}
+
+function attachAdminListeners() {
+  if (!db || !currentUid || !isAdminUnlocked) return;
+  const rKey = safeKey(state.roomCode);
+  trackRef(db.ref(`rooms/${rKey}/masteryRequests`).limitToLast(10), s => {
+    const vals = Object.values(s.val() || {});
+    document.getElementById('adminRequests').innerHTML = vals.length ? vals.map(r =>
+      `<div class="msg row" style="justify-content:space-between;"><span><b>${esc(r.user)}</b> → ${esc(r.subj)}: ${esc(r.chap)}</span><button class="btn sm" onclick="prefillTest('${esc(r.user)}','${esc(r.chap)}')">Build Test</button></div>`
+    ).join('') : "No pending mastery requests.";
+  });
+  trackRef(db.ref(`rooms/${rKey}/submissions`).limitToLast(15), s => {
+    const entries = Object.entries(s.val() || {});
+    document.getElementById('adminSubmissions').innerHTML = entries.map(([k, x]) =>
+      `<div class="msg"><b>${esc(x.user)} (${esc(x.chap)})</b> • Breaches: <span style="color:var(--bad);">${(x.breaches || []).length}</span><br/>${(x.answers || []).map(a => `• ${esc(a.q)} → ${esc(a.a)}`).join('<br/>')}<div class="row" style="margin-top:6px;"><button class="btn good sm" onclick="approveMastery('${esc(x.user)}','${esc(x.chap)}','${k}',true)">Approve</button><button class="btn bad sm" onclick="approveMastery('${esc(x.user)}','${esc(x.chap)}','${k}',false)">Reject</button></div></div>`
+    ).join('') || `<div class="muted">No test submissions yet.</div>`;
+  });
+}
+
+function syncToCloud(status = 'Idle') {
+  if (!db || !currentUid) return;
+  db.ref(`rooms/${safeKey(state.roomCode)}/members/${safeKey(state.myName)}`).set({
+    name: state.myName,
+    hrs: +((state.activeMins + state.passiveMins) / 60).toFixed(1),
+    integrity: calcIntegrity(), slips: state.slips, streak: state.streak,
+    mastered: state.chapters.filter(c => c.stages[4]).length, status, updated: nowMs()
+  }).catch(() => {});
+}
+function sendChat(customText, audioData = null) {
+  const txt = customText ?? document.getElementById('chatInput').value.trim();
+  if (!txt && !audioData) return;
+  if (!customText) document.getElementById('chatInput').value = "";
+  const msg = { name: state.myName, text: txt || "🎤 Voice Note", audio: audioData, ts: nowMs() };
+  if (db && currentUid) db.ref(`rooms/${safeKey(state.roomCode)}/chat`).push(msg);
+  else { state.chat.push(msg); save(); }
+}
+function quickMsg(t) { sendChat(t); }
+function startDuel() { sendChat(`⚔️ 1v1 Focus Duel (60m) started! First to leave loses.`); setMode(60, 10, '1v1 Duel', false); toggleTimer(); }
+
+function renderLeaderboard(members) {
+  const arr = Object.entries(members).sort((a,b) => (b[1].hrs || 0) - (a[1].hrs || 0));
+  document.getElementById('leaderboard').innerHTML = arr.map(([k, v], i) =>
+    `<div class="msg"><span class="dot ${v.status === 'Idle' ? '' : 'on'}"></span><b>#${i+1} ${esc(v.name || k)}</b> (${esc(v.status || 'Idle')}) — ${v.hrs || 0}h • ${v.integrity ?? 100}% Int • 🔥${v.streak || 1} ${(v.slips || 0) >= 3 ? '<span style="color:var(--bad);">[AFK Suspect]</span>' : ''}</div>`
+  ).join('') || `<div class="muted">No squad synced yet.</div>`;
+}
+function renderAdminMaster(members) {
+  document.getElementById('adminMasterView').innerHTML = Object.entries(members).map(([k, v]) =>
+    `<div class="msg"><b>${esc(v.name || k)}</b>: ${v.hrs || 0}h | Int: ${v.integrity ?? 100}% | Mastered: ${v.mastered || 0} | Slips: ${v.slips || 0} | ${esc(v.status || 'Idle')}</div>`
+  ).join('') || "No members yet.";
+}
+function renderChat(list) {
+  if (running && document.getElementById('muteChatFocus').checked) return;
+  const box = document.getElementById('chatBox');
+  box.innerHTML = list.map(m => `<div class="msg"><b>${esc(m.name)}:</b> ${esc(m.text)}${m.audio ? `<audio controls src="${m.audio}"></audio>` : ''}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+// === SETTINGS, BACKUP & RENDER ===
+function saveSettings() {
+  state.examDate = document.getElementById('examDateInput').value || state.examDate;
+  state.dailyGoalHrs = parseFloat(document.getElementById('dailyGoalInput').value) || 4.5;
+  save();
+}
+function exportData() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+  a.download = 'lockin_backup.json'; a.click();
+}
+function importData(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { state = JSON.parse(r.result); save(); alert("Restored!"); } catch { alert("Invalid JSON file."); } };
+  r.readAsText(f);
+}
+
+function renderAll() {
+  const dl = daysLeft(), tm = state.activeMins + state.passiveMins, hrs = (tm / 60).toFixed(1);
+  document.getElementById('countdownPill').textContent = `${Math.max(0, dl)}d left`;
+  document.getElementById('streakBadge').textContent = `🔥 ${state.streak}d Streak`;
+  document.getElementById('freezeCount').textContent = state.freezeTokens;
+  document.getElementById('dailyHoursLabel').textContent = `${hrs} / ${state.dailyGoalHrs}h`;
+  document.getElementById('dailyBar').style.width = `${Math.min(100, (tm / 60) / state.dailyGoalHrs * 100)}%`;
+  const aPct = tm ? Math.round(state.activeMins / tm * 100) : 0;
+  document.getElementById('activePct').textContent = `${aPct}%`;
+  document.getElementById('activeBar').style.width = `${aPct}%`;
+  document.getElementById('integrityPct').textContent = `${calcIntegrity()}%`;
+  document.getElementById('slipCount').textContent = state.slips;
+  document.getElementById('bankMins').textContent = `${state.bankMins} min`;
+  document.getElementById('bankStatus').textContent = (tm / 60 >= state.dailyGoalHrs) ? "UNLOCKED" : "LOCKED";
+  document.getElementById('subjBreakdown').innerHTML = Object.entries(state.subjMins).map(([s, m]) => `${esc(s)}: ${(m / 60).toFixed(1)}h`).join(' • ') || "No subject hours logged yet.";
+  document.getElementById('top3List').innerHTML = state.top3.map((x, i) =>
+    `<div class="msg row" style="justify-content:space-between;"><span style="cursor:pointer;flex:1;${x.d ? 'text-decoration:line-through;opacity:0.6;' : ''}" onclick="state.top3[${i}].d=!state.top3[${i}].d;save();">${x.d ? '✅' : '⬜'} ${esc(x.t)}</span><button class="del-btn" onclick="delTop3(${i})">×</button></div>`
+  ).join('');
+
+  document.getElementById('schroederMins').textContent = state.schroederMins;
+  document.getElementById('schroederBadge').textContent = dl <= 21 ? "FROZEN" : ((tm / 60 >= state.dailyGoalHrs) ? "OPEN" : "LOCKED");
+  if (document.activeElement.id !== 'schroederNote') document.getElementById('schroederNote').value = state.schroederNote || "";
+  if (document.activeElement.id !== 'adminScratch') document.getElementById('adminScratch').value = state.adminScratch || "";
+  if (document.activeElement.id !== 'pdfScratchpad') document.getElementById('pdfScratchpad').value = state.pdfNotes || "";
+  document.getElementById('examDateInput').value = state.examDate;
+  document.getElementById('dailyGoalInput').value = state.dailyGoalHrs;
+  if (document.activeElement.id !== 'myName') document.getElementById('myName').value = state.myName;
+  if (document.activeElement.id !== 'roomCode') document.getElementById('roomCode').value = state.roomCode;
+
+  ['focusSubj', 'errSubj'].forEach(id => {
+    const sel = document.getElementById(id), prev = sel.value;
+    sel.innerHTML = state.subjects.map(s => `<option>${esc(s)}</option>`).join('');
+    if (prev && state.subjects.includes(prev)) sel.value = prev;
+  });
+  document.getElementById('subjTabs').innerHTML = state.subjects.map(s =>
+    `<button class="btn sm ${s === state.selectedSubj ? '' : 'sec'}" onclick="state.selectedSubj='${esc(s)}';save();">${esc(s)}</button>`
+  ).join('');
+  document.getElementById('chapterList').innerHTML = state.chapters.filter(c => c.subj === state.selectedSubj).map(c =>
+    `<div class="chap-item"><div class="row" style="justify-content:space-between;"><b>${esc(c.name)}</b><span class="row"><span class="muted">${esc(c.examDate || '')}</span><button class="del-btn" onclick="delChapter(${c.id})">×</button></span></div>` +
+    STAGES.map((st, i) => `<span class="stage-dot ${c.stages[i] ? 'done' : (i === 4 && c.pendingAdmin ? 'pending' : '')}" onclick="toggleStage(${c.id},${i})">${i === 4 && c.pendingAdmin ? 'Pending Test' : st}</span>`).join('') + `</div>`
+  ).join('') || `<p class="muted">No chapters yet.</p>`;
+
+  const mastered = state.chapters.filter(c => c.stages[4]);
+  document.getElementById('masterySummary').textContent = `${mastered.length}/${state.chapters.length} Mastered`;
+  document.getElementById('heatGrid').innerHTML = state.chapters.map(c =>
+    `<div class="heat-cell ${c.stages[4] ? 'ok' : (c.stages.some(Boolean) ? 'mid' : '')}" title="${esc(c.subj)}: ${esc(c.name)}"></div>`
+  ).join('');
+  document.getElementById('srQueue').innerHTML = mastered.length ? mastered.map(c =>
+    `<div class="msg"><b>${esc(c.subj)}:</b> ${esc(c.name)} — Review D+1, 3, 7, 21 from ${esc(c.masteredAt)}</div>`
+  ).join('') : "No mastered chapters queued yet.";
+  document.getElementById('errorList').innerHTML = state.errors.slice(0, 15).map((e, i) =>
+    `<div class="msg row" style="justify-content:space-between;"><span><b>${esc(e.subj)} (${esc(e.type)})</b> ${e.score ? `[${esc(e.score)}]` : ''}: ${esc(e.desc)}</span><button class="del-btn" onclick="delError(${i})">×</button></div>`
+  ).join('');
+  document.getElementById('adminTestBank').innerHTML = state.testBank.map((t, i) =>
+    `<button class="btn sec sm" style="margin:3px;" onclick="loadTestFromBank(${i})">Load: ${esc(t.chap)}</button>`
+  ).join('');
+}
+
+// === BOOT & FIREBASE AUTH ===
+applyTheme(state.theme);
+if (state.customAccent) applyCustomAccent(state.customAccent);
+renderAll();
+if (!state.seenGuide) openModal('guideModal');
+
+if (firebaseConfig && window.firebase) {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database(); auth = firebase.auth();
+    db.ref(".info/serverTimeOffset").on("value", s => { serverOffset = s.val() || 0; });
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        currentUid = user.uid;
+        document.getElementById('adminUidLabel').textContent = currentUid;
+        joinRoom();
+      } else {
+        auth.signInAnonymously().catch(() => {
+          document.getElementById('cloudStatus').textContent = "Offline Mode (Auth failed — check internet/domain).";
+        });
+      }
+    });
+  } catch (e) {
+    document.getElementById('cloudStatus').textContent = "Offline Mode (Firebase init error).";
+  }
+}
+</script>
+</body>
+</html>
