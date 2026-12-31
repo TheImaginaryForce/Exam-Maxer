@@ -10,147 +10,534 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
   :root {
-    --bg: #0b0e14; --card: #131823; --card2: #1a2130; --border: #252f45;
-    --text: #e6edf7; --muted: #8b9bb4; --accent: #38bdf8; --accent2: #818cf8;
-    --good: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+    --bg: #050506;
+    --card: #0e0f12;
+    --card2: #16181d;
+    --border: #23262f;
+    --text: #f4f4f6;
+    --muted: #8a8f9e;
+    --accent: #ef4444;
+    --accent-fg: #ffffff;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --radius: 12px;
+    --card-shadow: none;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: var(--bg); color: var(--text); padding-bottom: 78px; min-height: 100vh; }
-  header { padding: 12px 14px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; }
-  header h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; user-select: none; cursor: pointer; }
-  .pill { font-size: 11px; padding: 4px 9px; border-radius: 99px; background: var(--card2); border: 1px solid var(--border); color: var(--accent); font-weight: 700; }
-  main { padding: 12px; max-width: 680px; margin: 0 auto; }
-  .tab { display: none; } .tab.active { display: block; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 11px; }
-  .card h2 { font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .muted { color: var(--muted); font-size: 12px; line-height: 1.4; }
-  .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; transition: background .25s ease, color .25s ease; }
+  body { padding-bottom: 28px; }
+
+  /* MINIMAL TOP HEADER (NO BOTTOM BAR) */
+  header {
+    height: 54px; padding: 0 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .menu-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); font-size: 17px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  header h1 {
+    font-size: 14px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+    user-select: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .header-right { display: flex; align-items: center; gap: 6px; }
+  .pill {
+    font-size: 11px; padding: 4px 9px; border-radius: 99px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--accent); font-weight: 700; letter-spacing: 0.3px;
+  }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 99px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+
+  /* SLIDE-OUT NAVIGATION DRAWER */
+  .drawer-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+    backdrop-filter: blur(3px); z-index: 60;
+  }
+  .drawer-backdrop.open { display: block; }
+  .drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 268px; max-width: 82vw;
+    background: var(--card); border-right: 1px solid var(--border);
+    z-index: 70; transform: translateX(-105%); transition: transform .22s cubic-bezier(.2,.8,.2,1);
+    display: flex; flex-direction: column; padding: 18px 14px;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .drawer-title { font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text); }
+  .drawer-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px; width: 100%;
+    padding: 11px 12px; border-radius: var(--radius); border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; text-align: left; transition: all .15s;
+  }
+  .nav-item .ico { width: 20px; text-align: center; font-size: 15px; }
+  .nav-item:hover { background: var(--card2); color: var(--text); }
+  .nav-item.active { background: var(--card2); border-color: var(--border); color: var(--accent); }
+  .drawer-foot { padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+
+  /* MAIN LAYOUT */
+  main { padding: 14px 14px 24px 14px; max-width: 560px; margin: 0 auto; }
+  .tab { display: none; animation: fadeIn .16s ease; }
+  .tab.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* CARDS & SURFACES */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+    box-shadow: var(--card-shadow);
+  }
+  .card-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .muted { color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .btn { background: var(--accent); color: #05101a; border: none; border-radius: 9px; padding: 9px 12px; font-weight: 700; font-size: 12px; cursor: pointer; flex: 1; text-align: center; }
+
+  /* SEGMENTED SUB-TABS */
+  .seg-bar {
+    display: flex; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 3px; margin-bottom: 12px; gap: 3px;
+  }
+  .seg-btn {
+    flex: 1; padding: 8px 6px; border: none; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all .15s;
+  }
+  .seg-btn.active { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  .subpane { display: none; }
+  .subpane.active { display: block; }
+
+  /* BUTTONS & INPUTS */
+  .btn {
+    background: var(--accent); color: var(--accent-fg); border: none;
+    border-radius: calc(var(--radius) - 2px); padding: 10px 14px;
+    font-weight: 700; font-size: 12px; letter-spacing: 0.3px; cursor: pointer;
+    flex: 1; text-align: center; transition: opacity .15s, transform .1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary-contrast { background: var(--text); color: var(--bg); }
   .btn.sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
-  .btn.good { background: var(--good); color: #05220f; }
-  .btn.bad { background: var(--bad); color: #fff; }
-  .btn.warn { background: var(--warn); color: #1f1300; }
-  .btn.sm { padding: 6px 9px; font-size: 11px; flex: none; }
-  .del-btn { background: none; border: none; color: var(--muted); font-size: 14px; cursor: pointer; padding: 0 4px; }
-  input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-top: 4px; }
-  textarea { resize: vertical; min-height: 58px; }
-  .big-timer { font-size: 44px; font-weight: 800; text-align: center; letter-spacing: 2px; margin: 6px 0; font-variant-numeric: tabular-nums; }
-  .bar-wrap { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; margin: 5px 0; border: 1px solid var(--border); }
-  .bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width .3s; }
+  .btn.good { background: var(--good); color: #041b0c; }
+  .btn.bad { background: var(--bad); color: #ffffff; }
+  .btn.warn { background: var(--warn); color: #1c1100; }
+  .btn.sm { padding: 7px 10px; font-size: 11px; flex: none; }
+  .del-btn { background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 2px 5px; }
+
+  input, select, textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: 9px 11px; border-radius: calc(var(--radius) - 3px);
+    font-size: 13px; margin-top: 4px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input[type="range"] { padding: 0; margin: 0; accent-color: var(--accent); background: transparent; border: none; }
+  textarea { resize: vertical; min-height: 64px; }
+
+  /* FOCUS ARENA HERO */
+  .stat-strip {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; margin-bottom: 14px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    font-size: 11px; font-weight: 600; color: var(--muted);
+  }
+  .stat-strip b { color: var(--text); }
+  .timer-hero { text-align: center; padding: 14px 6px 10px 6px; }
+  .ring-wrap {
+    position: relative; width: 214px; height: 214px; margin: 0 auto 14px auto;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--card2); stroke-width: 6; }
+  .ring-prog { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .4s linear; }
+  .timer-center { position: relative; z-index: 2; }
+  .big-timer {
+    font-size: 46px; font-weight: 800; letter-spacing: 1px;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .timer-sub { font-size: 11px; color: var(--muted); margin-top: 6px; letter-spacing: 0.6px; text-transform: uppercase; }
+
+  /* MINIMALIST TIMER VARIANT (SWISS STYLE) */
+  body.timer-minimal .ring-wrap { width: auto; height: auto; margin: 16px auto 14px auto; }
+  body.timer-minimal .ring-svg { display: none; }
+  body.timer-minimal .big-timer { font-size: 62px; letter-spacing: -1px; }
+  .minimal-bar { display: none; max-width: 280px; margin: 10px auto 0 auto; }
+  body.timer-minimal .minimal-bar { display: block; }
+
+  .mode-pills { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .mode-pill {
+    padding: 6px 11px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .mode-pill.active { border-color: var(--accent); color: var(--text); background: var(--card2); }
+
+  /* FOCUS AUDIO STUDIO TRACK CARDS */
+  .track-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+  .track-card {
+    background: var(--card2); border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
+    padding: 9px 10px; text-align: left; color: var(--text); cursor: pointer; transition: all .15s;
+  }
+  .track-card.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .track-name { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .track-tag { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.3; }
+  .eq-bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; }
+  .eq-bars span { width: 2px; background: var(--accent); height: 3px; border-radius: 1px; }
+  .eq-bars.playing span:nth-child(1) { animation: eq1 .6s infinite alternate; }
+  .eq-bars.playing span:nth-child(2) { animation: eq2 .45s infinite alternate; }
+  .eq-bars.playing span:nth-child(3) { animation: eq3 .55s infinite alternate; }
+  @keyframes eq1 { from { height: 3px; } to { height: 10px; } }
+  @keyframes eq2 { from { height: 8px; } to { height: 3px; } }
+  @keyframes eq3 { from { height: 4px; } to { height: 9px; } }
+
+  /* COLLAPSIBLE SECTIONS */
+  details.acc {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
+  }
+  details.acc summary {
+    list-style: none; padding: 12px 14px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted);
+  }
+  details.acc summary::-webkit-details-marker { display: none; }
+  details.acc[open] summary { border-bottom: 1px solid var(--border); color: var(--text); }
+  .acc-body { padding: 12px 14px; }
+
+  /* PROGRESS BARS, BADGES, LIST ITEMS */
+  .bar-wrap { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; margin: 6px 0; border: 1px solid var(--border); }
+  .bar { height: 100%; background: var(--accent); width: 0%; transition: width .3s; }
   .bar.good { background: var(--good); }
-  nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 7px 2px; z-index: 30; }
-  nav button { background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 3px 5px; }
-  nav button.active { color: var(--accent); }
-  .chap-item { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 9px; margin-top: 7px; }
-  .stage-dot { display: inline-block; padding: 3px 6px; font-size: 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); margin: 4px 3px 0 0; cursor: pointer; }
-  .stage-dot.done { background: rgba(34,197,94,0.18); border-color: var(--good); color: var(--good); }
-  .stage-dot.pending { background: rgba(245,158,11,0.18); border-color: var(--warn); color: var(--warn); }
-  .chat-box { height: 220px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 12px; }
-  .msg { margin-bottom: 6px; padding: 6px 8px; border-radius: 8px; background: var(--card2); word-break: break-word; }
+  .badge { font-size: 10px; padding: 3px 7px; border-radius: 6px; background: var(--card2); border: 1px solid var(--border); color: var(--accent); font-weight: 700; }
+
+  .item-box { background: var(--card2); border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); padding: 10px 11px; margin-top: 8px; }
+  .item-box.held { border-color: var(--good); }
+  .item-box.slipped { border-color: var(--bad); }
+
+  .stage-dot { display: inline-block; padding: 4px 7px; font-size: 10px; font-weight: 600; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); margin: 5px 4px 0 0; cursor: pointer; }
+  .stage-dot.done { background: rgba(34,197,94,0.14); border-color: var(--good); color: var(--good); }
+  .stage-dot.pending { background: rgba(245,158,11,0.14); border-color: var(--warn); color: var(--warn); }
+
+  .chat-box { height: 260px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; margin-bottom: 10px; font-size: 12px; }
+  .msg { margin-bottom: 7px; padding: 8px 10px; border-radius: calc(var(--radius) - 3px); background: var(--card2); word-break: break-word; }
   .msg b { color: var(--accent); }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; padding: 14px; align-items: center; justify-content: center; overflow-y: auto; }
-  .modal.open { display: flex; }
-  .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 16px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; position: relative; }
-  .badge { font-size: 10px; padding: 2px 7px; border-radius: 6px; background: rgba(56,189,248,0.15); color: var(--accent); font-weight: 700; }
-  .heat-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-  .heat-cell { width: 18px; height: 18px; border-radius: 4px; background: var(--bad); opacity: 0.85; }
+
+  .heat-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .heat-cell { width: 20px; height: 20px; border-radius: 4px; background: var(--bad); opacity: 0.85; }
   .heat-cell.mid { background: var(--warn); } .heat-cell.ok { background: var(--good); }
-  .pdf-stage { background: #000; border-radius: 10px; overflow: auto; max-height: 55vh; text-align: center; position: relative; border: 1px solid var(--border); }
+
+  .pdf-stage { background: #000; border-radius: var(--radius); overflow: auto; max-height: 66vh; text-align: center; position: relative; border: 1px solid var(--border); }
   #pdfCanvas { max-width: 100%; height: auto; }
   .pdf-word-pop { position: sticky; top: 8px; z-index: 5; background: var(--warn); color: #1a1000; padding: 8px 12px; border-radius: 9px; font-weight: 800; font-size: 13px; display: none; margin: 8px; cursor: pointer; }
+
+  /* THEME PRESET CARDS */
+  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .theme-card {
+    padding: 10px; border-radius: var(--radius); border: 1px solid var(--border);
+    background: var(--card2); cursor: pointer; text-align: left; color: var(--text);
+  }
+  .theme-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .swatches { display: flex; gap: 4px; margin-bottom: 6px; }
+  .swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+  .color-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .color-row input[type="color"] { width: 42px; height: 28px; padding: 2px; margin: 0; border-radius: 6px; cursor: pointer; }
+
+  /* MODALS */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); backdrop-filter: blur(4px); z-index: 100; padding: 14px; align-items: center; justify-content: center; overflow-y: auto; }
+  .modal.open { display: flex; }
+  .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; position: relative; }
   .test-lock { user-select: none; -webkit-user-select: none; }
   .watermark { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; opacity: 0.06; transform: rotate(-25deg); }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
   .dot.on { background: var(--good); }
   .hidden { display: none !important; }
-  audio { width: 100%; height: 32px; margin-top: 4px; }
+  audio { width: 100%; height: 32px; margin-top: 5px; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1 id="appTitle" onclick="handleTitleTap()">⚡ Exam Lock-In HQ</h1>
-  <div class="row">
-    <button class="btn sec sm" onclick="openModal('guideModal')">?</button>
-    <span class="pill" id="countdownPill">--d left</span>
+  <button class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
+  <div class="brand-wrap">
+    <h1 id="appTitle" onclick="handleTitleTap()">Exam Lock-In HQ</h1>
+  </div>
+  <div class="header-right">
+    <span class="pill" id="countdownPill">--d</span>
+    <button class="icon-btn" onclick="openModal('guideModal')" title="Guide">?</button>
   </div>
 </header>
 
+<!-- SLIDE-OUT DRAWER (NO BOTTOM BAR) -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+<aside class="drawer" id="navDrawer">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title">Exam Lock-In HQ</div>
+      <div class="drawer-sub" id="drawerUserSub">Jagan • Room NEON27</div>
+    </div>
+    <button class="icon-btn" onclick="toggleDrawer(false)">✕</button>
+  </div>
+  <div class="nav-list">
+    <button class="nav-item active" data-tab="focus" onclick="switchTab('focus')"><span class="ico">⏱</span>Focus Arena</button>
+    <button class="nav-item" data-tab="code" onclick="switchTab('code')"><span class="ico">⚖</span>Personal Code</button>
+    <button class="nav-item" data-tab="syllabus" onclick="switchTab('syllabus')"><span class="ico">📚</span>Syllabus & Mastery</button>
+    <button class="nav-item" data-tab="reader" onclick="switchTab('reader')"><span class="ico">📖</span>PDF Reader</button>
+    <button class="nav-item" data-tab="squad" onclick="switchTab('squad')"><span class="ico">🏆</span>Squad & Chat</button>
+    <button class="nav-item" data-tab="tools" onclick="switchTab('tools')"><span class="ico">🌙</span>Sleep & Panic Sheet</button>
+    <button class="nav-item" data-tab="themes" onclick="switchTab('themes')"><span class="ico">🎨</span>Themes & Settings</button>
+    <button class="nav-item hidden" id="adminNavBtn" data-tab="admin" onclick="switchTab('admin')"><span class="ico">🛡</span>Admin HQ</button>
+  </div>
+  <div class="drawer-foot">
+    <span id="drawerStreak">🔥 1d Streak</span>
+    <span id="drawerInt" style="color:var(--good);">100% Int</span>
+  </div>
+</aside>
+
 <main>
-  <!-- TAB 1: FOCUS -->
+  <!-- TAB 1: FOCUS ARENA -->
   <section id="tab-focus" class="tab active">
-    <div class="card">
-      <h2><span>Morning Top-3 Queue</span><span class="badge" id="streakBadge">🔥 1d Streak</span></h2>
-      <div class="row">
-        <input id="top3Input" placeholder="Add a must-finish task for today..." style="margin:0;flex:1;" />
-        <button class="btn sm" onclick="addTop3()">+</button>
-      </div>
-      <div id="top3List" style="margin-top:6px;"></div>
+    <div class="stat-strip">
+      <span><b id="streakBadge">🔥 1d</b> Streak</span>
+      <span><b id="dailyHoursLabel">0.0 / 4.5h</b></span>
+      <span>Int <b id="integrityPct" style="color:var(--good);">100%</b></span>
+      <span>Slips <b id="slipCount" style="color:var(--bad);">0</b></span>
     </div>
 
     <div class="card">
-      <h2><span>Focus Engine</span><span class="badge" id="modeBadge">6:1 Standard</span></h2>
-      <div class="row" style="margin-bottom:6px;">
-        <button class="btn sec sm" onclick="setMode(60,10,'6:1 Standard',false)">60m/10m</button>
-        <button class="btn sec sm" onclick="setMode(90,10,'9:1 Hardcore',false)">90m/10m</button>
-        <button class="btn sec sm" onclick="setMode(10,0,'Boring Break',false)">10m Break</button>
-        <button class="btn warn sm" onclick="setMode(120,0,'Exam Sim (2h)',true)">Exam Sim</button>
-      </div>
-      <div class="big-timer" id="timerDisplay">60:00</div>
-      <div class="grid2" style="margin-bottom:8px;">
-        <select id="focusSubj" style="margin:0;"></select>
-        <select id="studyTag" style="margin:0;">
-          <option value="active">Active Solving (≥60%)</option>
-          <option value="passive">Passive Reading</option>
-        </select>
-      </div>
-      <div class="row">
-        <button class="btn" id="startBtn" onclick="toggleTimer()">Start</button>
-        <button class="btn sec" onclick="resetTimer()">Reset</button>
-        <button class="btn sec sm" onclick="toggleNoise()" id="noiseBtn">🔇 Noise</button>
-      </div>
-      <p class="muted" style="margin-top:7px;">Pair with <b>Regain</b> Strict Mode. Leaving pauses the timer & logs a slip-up. Random 60s Proof-Checks block second-device AFK.</p>
-    </div>
-
-    <div class="card">
-      <h2><span>Daily Target & Active Split</span><span class="muted" id="dailyHoursLabel">0.0 / 4.5h</span></h2>
-      <div class="bar-wrap"><div class="bar" id="dailyBar"></div></div>
-      <div class="row" style="justify-content:space-between;margin-top:5px;">
-        <span class="muted">Active: <b id="activePct">0%</b></span>
-        <span class="muted">Integrity: <b id="integrityPct" style="color:var(--good);">100%</b></span>
-        <span class="muted">Slips: <b id="slipCount" style="color:var(--bad);">0</b></span>
-      </div>
-      <div class="bar-wrap"><div class="bar good" id="activeBar"></div></div>
-      <div id="subjBreakdown" class="muted" style="margin-top:6px;"></div>
-    </div>
-
-    <div class="card">
-      <h2><span>Locked Scroll Bank</span><span class="badge" id="bankStatus">LOCKED</span></h2>
-      <div class="grid2">
-        <div>
-          <div class="muted">Banked Minutes</div>
-          <div style="font-size:24px;font-weight:800;" id="bankMins">0 min</div>
+      <div class="timer-hero">
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 220 220">
+            <circle class="ring-bg" cx="110" cy="110" r="98"></circle>
+            <circle class="ring-prog" id="timerRing" cx="110" cy="110" r="98" stroke-dasharray="615.75" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="timer-center">
+            <div class="big-timer" id="timerDisplay">60:00</div>
+            <div class="timer-sub" id="modeBadge">6:1 Standard</div>
+          </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:5px;">
-          <button class="btn good sm" onclick="cashOutScroll()">Cash Out</button>
-          <button class="btn bad sm" onclick="logSlipUp('Manual early scroll')">Scrolled Early</button>
+        <div class="bar-wrap minimal-bar"><div class="bar" id="minimalTimerBar" style="width:100%;"></div></div>
+
+        <div class="mode-pills" id="modePills">
+          <button class="mode-pill active" onclick="setMode(60,10,'6:1 Standard',false,this)">60m</button>
+          <button class="mode-pill" onclick="setMode(90,10,'9:1 Hardcore',false,this)">90m</button>
+          <button class="mode-pill" onclick="setMode(120,0,'Exam Sim (2h)',true,this)">Exam Sim</button>
+          <button class="mode-pill" onclick="setMode(10,0,'Boring Break',false,this)">10m Break</button>
+        </div>
+
+        <div class="grid2" style="margin-bottom:10px;">
+          <select id="focusSubj" style="margin:0;font-size:12px;padding:8px;"></select>
+          <select id="studyTag" style="margin:0;font-size:12px;padding:8px;">
+            <option value="active">Active Solving</option>
+            <option value="passive">Passive Reading</option>
+          </select>
+        </div>
+
+        <div class="row" style="margin-bottom:8px;">
+          <button class="btn primary-contrast" id="startBtn" onclick="toggleTimer()" style="padding:12px;">START FOCUS</button>
+        </div>
+        <div class="row">
+          <button class="btn sec sm" style="flex:1;" id="regainBtn" onclick="grantRegainGrace(30)">🛡 Pair Regain (30s)</button>
+          <button class="btn sec sm" id="quickAudioBtn" onclick="toggleFocusAudio()">🎧 Audio Off</button>
+          <button class="btn sec sm" onclick="resetTimer()">↺</button>
+        </div>
+        <p class="muted" style="margin-top:8px;font-size:11px;">First 20s after Start are penalty-free for Regain.</p>
+      </div>
+    </div>
+
+    <!-- FOCUS AUDIO ENGINE (SCIENTIFICALLY GROUNDED BUILT-IN MUSIC SYNTH) -->
+    <details class="acc" id="audioDeckAcc">
+      <summary>
+        <span>🎧 Focus Audio Engine</span>
+        <span class="row" style="gap:6px;">
+          <span class="eq-bars" id="audioEq"><span></span><span></span><span></span></span>
+          <span class="badge" id="audioStatusBadge">OFF</span>
+        </span>
+      </summary>
+      <div class="acc-body">
+        <div class="track-grid" id="trackGrid"></div>
+
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;gap:10px;">
+          <span class="muted" style="min-width:52px;">Volume</span>
+          <input type="range" id="audioVol" min="0" max="100" value="45" style="flex:1;" oninput="setAudioVolume(this.value)" />
+          <span class="muted" id="audioVolLabel" style="min-width:30px;text-align:right;">45%</span>
+        </div>
+
+        <div class="grid2" style="margin-bottom:8px;">
+          <div>
+            <label class="muted" style="font-size:11px;">Modulation Depth</label>
+            <select id="audioModSel" style="font-size:11px;padding:6px 8px;" onchange="setAudioModDepth(this.value)">
+              <option value="0">Off (Smooth)</option>
+              <option value="0.12" selected>Subtle (Research Default)</option>
+              <option value="0.24">Medium Pulse</option>
+              <option value="0.38">Deep Pulse</option>
+            </select>
+          </div>
+          <div>
+            <label class="muted" style="font-size:11px;">Custom MP3 Slot</label>
+            <label class="btn sec sm" style="display:block;width:100%;margin-top:4px;padding:7px 8px;cursor:pointer;">📂 Load Local MP3<input type="file" id="localAudioFile" accept="audio/*" style="display:none;" onchange="loadLocalAudio(event)" /></label>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;">
+          <label class="muted" style="font-size:11px;display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" id="autoPlayAudio" style="width:auto;margin:0;" onchange="state.autoPlayAudio=this.checked;save(false);" /> Auto-play when Focus starts
+          </label>
+          <button class="btn sm" id="deckPlayBtn" onclick="toggleFocusAudio()">▶ Play</button>
+        </div>
+        <audio id="localAudioEl" loop class="hidden"></audio>
+      </div>
+    </details>
+
+    <details class="acc" open>
+      <summary><span>Morning Top-3</span><span id="top3Count" class="badge">0/3</span></summary>
+      <div class="acc-body">
+        <div class="row">
+          <input id="top3Input" placeholder="Must-finish task..." style="margin:0;flex:1;" />
+          <button class="btn sm" onclick="addTop3()">+</button>
+        </div>
+        <div id="top3List" style="margin-top:6px;"></div>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary><span>Scroll Bank & Daily Split</span><span id="bankStatus" class="badge">LOCKED</span></summary>
+      <div class="acc-body">
+        <div class="bar-wrap"><div class="bar" id="dailyBar"></div></div>
+        <div class="row" style="justify-content:space-between;margin:6px 0;">
+          <span class="muted">Banked: <b id="bankMins" style="color:var(--text);">0 min</b></span>
+          <span class="muted">Active Split: <b id="activePct" style="color:var(--good);">0%</b></span>
+        </div>
+        <div class="bar-wrap"><div class="bar good" id="activeBar"></div></div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn good sm" style="flex:1;" onclick="cashOutScroll()">Cash Out</button>
+          <button class="btn bad sm" style="flex:1;" onclick="logSlipUp('Manual early scroll')">Scrolled Early</button>
+        </div>
+        <div id="subjBreakdown" class="muted" style="margin-top:8px;"></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- TAB 2: PERSONAL CODE -->
+  <section id="tab-code" class="tab">
+    <div class="seg-bar">
+      <button class="seg-btn active" onclick="switchSub('code','virtues',this)">Sins & Virtues</button>
+      <button class="seg-btn" onclick="switchSub('code','missions',this)">Missions</button>
+      <button class="seg-btn" onclick="switchSub('code','import',this)">Import PDF</button>
+    </div>
+
+    <div id="code-virtues" class="subpane active">
+      <div class="card">
+        <div class="card-title"><span>Daily Discipline Check</span><span class="badge" id="virtueScoreBadge">0/0 Held</span></div>
+        <div class="bar-wrap"><div class="bar good" id="virtueBar"></div></div>
+        <div id="virtueList" style="margin-top:8px;"></div>
+      </div>
+      <details class="acc">
+        <summary><span>+ Add Custom Sin & Virtue</span><span>▾</span></summary>
+        <div class="acc-body">
+          <div class="grid2">
+            <input id="newSinInput" placeholder="Sin (e.g. Impulse)" style="margin:0;" />
+            <input id="newVirtueInput" placeholder="Virtue (e.g. Self-Mastery)" style="margin:0;" />
+          </div>
+          <input id="newCheckInput" placeholder="Daily check prompt..." style="margin-top:6px;" />
+          <button class="btn sm" style="width:100%;margin-top:8px;" onclick="addVirtue()">Add to My Code</button>
+        </div>
+      </details>
+    </div>
+
+    <div id="code-missions" class="subpane">
+      <div class="card">
+        <div class="card-title"><span>Main Missions</span><span class="badge" id="missionSummaryBadge">0/0 Done</span></div>
+        <div id="missionList"></div>
+      </div>
+      <details class="acc">
+        <summary><span>+ Add Main Mission</span><span>▾</span></summary>
+        <div class="acc-body">
+          <input id="newMissionTitle" placeholder="Mission title..." />
+          <input id="newMissionDesc" placeholder="Target / completion criteria..." />
+          <button class="btn sm" style="width:100%;margin-top:8px;" onclick="addMission()">Add Mission</button>
+        </div>
+      </details>
+    </div>
+
+    <div id="code-import" class="subpane">
+      <div class="card">
+        <div class="card-title"><span>Auto-Sort Blueprint PDF</span><span class="badge">Private</span></div>
+        <p class="muted" style="margin-bottom:8px;">Upload your Blueprint PDF (or paste text) to auto-sort Sins, Virtues, and Missions privately on your device.</p>
+        <input type="file" id="codePdfInput" accept=".pdf" />
+        <textarea id="rawCodeText" placeholder="Or paste text:&#10;Sin: Procrastination | Virtue: Execution&#10;Check: Did core work first.&#10;MAIN MISSIONS&#10;Mission: My Goal: Description."></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn" onclick="parseCodeText()">Auto-Sort Now</button>
+          <button class="btn bad sm" onclick="clearPersonalCode()">Clear All</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- TAB 2: IN-APP PDF READER -->
+  <!-- TAB 3: SYLLABUS -->
+  <section id="tab-syllabus" class="tab">
+    <div class="seg-bar">
+      <button class="seg-btn active" onclick="switchSub('syl','chapters',this)">Chapters</button>
+      <button class="seg-btn" onclick="switchSub('syl','heatmap',this)">Heatmap & SR</button>
+      <button class="seg-btn" onclick="switchSub('syl','import',this)">Import PDF</button>
+    </div>
+
+    <div id="syl-chapters" class="subpane active">
+      <div class="card">
+        <div class="row" id="subjTabs" style="margin-bottom:10px;"></div>
+        <div class="grid2" style="margin-bottom:8px;">
+          <input id="newChap" placeholder="Add chapter..." style="margin:0;" />
+          <input type="date" id="newExamDate" style="margin:0;" />
+        </div>
+        <button class="btn sm" style="width:100%;margin-bottom:6px;" onclick="addChapter()">+ Add Chapter</button>
+        <div id="chapterList"></div>
+      </div>
+    </div>
+
+    <div id="syl-heatmap" class="subpane">
+      <div class="card">
+        <div class="card-title"><span>Readiness Heatmap</span><span class="badge" id="masterySummary">0/0 Mastered</span></div>
+        <div class="heat-grid" id="heatGrid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Spaced-Repetition Queue</span><span class="muted">D+1, 3, 7, 21</span></div>
+        <div id="srQueue" class="muted">No mastered chapters queued yet.</div>
+      </div>
+    </div>
+
+    <div id="syl-import" class="subpane">
+      <div class="card">
+        <div class="card-title"><span>Portion & Date Sheet Auto-Sorter</span></div>
+        <input type="file" id="portionPdfInput" accept=".pdf" />
+        <textarea id="rawPortionText" placeholder="Or paste lines like:&#10;Math 2027-02-18: Polynomials, Circles&#10;Science 2027-02-22: Force, Atoms"></textarea>
+        <button class="btn" style="margin-top:8px;width:100%;" onclick="parsePortionText()">Auto-Sort Portions</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: IN-APP PDF READER -->
   <section id="tab-reader" class="tab">
-    <div class="card">
-      <h2><span>In-App Study PDF Reader</span><span class="badge" id="pdfPageBadge">Page 0/0</span></h2>
-      <p class="muted">Low-RAM single-page renderer. Auto 30s word-click checks run every 15–25 min while reading.</p>
-      <input type="file" id="studyPdfFile" accept=".pdf" />
-      <div class="row" style="margin:8px 0;">
-        <button class="btn sec sm" onclick="turnPdfPage(-1)">◀ Prev</button>
-        <button class="btn sec sm" onclick="turnPdfPage(1)">Next ▶</button>
-        <button class="btn sm" onclick="toggleFloatNotes()">📝 Notes</button>
-        <button class="btn warn sm" onclick="triggerPdfWordCheck()">Test 30s Check</button>
+    <div class="card" style="padding:10px;">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <label class="btn sm" style="cursor:pointer;">📂 Open PDF<input type="file" id="studyPdfFile" accept=".pdf" style="display:none;" /></label>
+        <span class="badge" id="pdfPageBadge">Page 0/0</span>
+        <div class="row" style="gap:4px;">
+          <button class="btn sec sm" onclick="turnPdfPage(-1)">◀</button>
+          <button class="btn sec sm" onclick="turnPdfPage(1)">▶</button>
+          <button class="btn sec sm" onclick="toggleFloatNotes()">📝</button>
+          <button class="btn warn sm" onclick="triggerPdfWordCheck()">⚡</button>
+        </div>
       </div>
       <div id="floatNotesBox" class="hidden" style="margin-bottom:8px;">
         <textarea id="pdfScratchpad" placeholder="Quick formulas / notes from this PDF..." oninput="state.pdfNotes=this.value;save(false);"></textarea>
@@ -162,162 +549,200 @@
     </div>
   </section>
 
-  <!-- TAB 3: SYLLABUS & HEATMAP -->
-  <section id="tab-syllabus" class="tab">
-    <div class="card">
-      <h2><span>Readiness Heatmap</span><span class="muted" id="masterySummary">0/0 Mastered</span></h2>
-      <div class="heat-grid" id="heatGrid"></div>
-    </div>
-
-    <div class="card">
-      <h2>PDF Portion & Date Sheet Auto-Sorter</h2>
-      <input type="file" id="portionPdfInput" accept=".pdf" />
-      <textarea id="rawPortionText" placeholder="Or paste lines like:&#10;Math 2027-02-18: Polynomials, Circles&#10;Science 2027-02-22: Force, Atoms"></textarea>
-      <button class="btn" style="margin-top:6px;width:100%;" onclick="parsePortionText()">Auto-Sort Portions</button>
-    </div>
-
-    <div class="card">
-      <h2>Chapters & Mastery Gate</h2>
-      <div class="row" id="subjTabs" style="margin-bottom:8px;"></div>
-      <div class="grid2" style="margin-bottom:6px;">
-        <input id="newChap" placeholder="Add chapter..." style="margin:0;" />
-        <input type="date" id="newExamDate" style="margin:0;" />
-      </div>
-      <button class="btn sm" style="width:100%;margin-bottom:8px;" onclick="addChapter()">+ Add to Selected Subject</button>
-      <div id="chapterList"></div>
-    </div>
-
-    <div class="card">
-      <h2>Spaced-Repetition Queue (D+1, 3, 7, 21)</h2>
-      <div id="srQueue" class="muted">No mastered chapters queued yet.</div>
-    </div>
-  </section>
-
-  <!-- TAB 4: SLEEP, PANIC SHEET & THEMES -->
-  <section id="tab-tools" class="tab">
-    <div class="card">
-      <h2>90-Minute Sleep Calculator & Nightly Debrief</h2>
-      <div class="grid2">
-        <div>
-          <label class="muted">Wake up at:</label>
-          <input type="time" id="wakeTime" value="06:30" />
-          <button class="btn sm" style="margin-top:5px;width:100%;" onclick="calcBedtimes()">Best Bedtimes</button>
-        </div>
-        <div>
-          <label class="muted">Sleeping now:</label>
-          <button class="btn sec sm" style="margin-top:21px;width:100%;" onclick="calcWakeFromNow()">Wake Alarms</button>
-        </div>
-      </div>
-      <div id="sleepResults" style="margin-top:8px;font-size:12px;"></div>
-      <button class="btn sec sm" style="margin-top:8px;width:100%;" onclick="showNightlyDebrief()">Generate Nightly Debrief</button>
-      <div id="debriefBox" class="muted" style="margin-top:6px;"></div>
-    </div>
-
-    <div class="card">
-      <h2>Exam-Hall Panic Sheet (Errors & Marks)</h2>
-      <div class="grid2">
-        <select id="errSubj"></select>
-        <select id="errType">
-          <option>Conceptual Error</option><option>Silly Mistake</option><option>Forgot Formula</option><option>Time Ran Out</option>
-        </select>
-      </div>
-      <input id="errDesc" placeholder="Mistake or must-remember formula..." />
-      <div class="grid2" style="margin-top:5px;">
-        <input id="mockScore" placeholder="Mock Score (e.g. 68/80)" style="margin:0;" />
-        <button class="btn sm" onclick="addError()">Save to Panic Sheet</button>
-      </div>
-      <div id="errorList" style="margin-top:8px;"></div>
-    </div>
-
-    <div class="card">
-      <h2>Custom Themes & Settings</h2>
-      <div class="row" style="margin-bottom:8px;">
-        <button class="btn sec sm" onclick="applyTheme('cyber')">Cyber</button>
-        <button class="btn sec sm" onclick="applyTheme('purple')">Purple</button>
-        <button class="btn sec sm" onclick="applyTheme('matrix')">Matrix</button>
-        <button class="btn sec sm" onclick="applyTheme('crimson')">Crimson</button>
-        <input type="color" id="customAccent" style="width:36px;height:28px;padding:2px;margin:0;" onchange="applyCustomAccent(this.value)" />
-      </div>
-      <div class="grid2">
-        <div><label class="muted">Exam Date:</label><input type="date" id="examDateInput" onchange="saveSettings()" /></div>
-        <div><label class="muted">Daily Goal (hrs):</label><input type="number" step="0.5" id="dailyGoalInput" onchange="saveSettings()" /></div>
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <button class="btn sec sm" onclick="useFreezeToken()">❄️ Freeze (<span id="freezeCount">2</span>)</button>
-        <button class="btn sec sm" onclick="exportData()">Export JSON</button>
-        <label class="btn sec sm" style="cursor:pointer;">Import<input type="file" accept=".json" style="display:none;" onchange="importData(event)" /></label>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 5: SQUAD & VOICE CHAT -->
+  <!-- TAB 5: SQUAD & CHAT -->
   <section id="tab-squad" class="tab">
     <div id="pendingTestBanner" class="card hidden" style="border-color:var(--warn);">
-      <h2 style="color:var(--warn);">⚠️ Admin Mastery Test Assigned!</h2>
+      <div class="card-title" style="color:var(--warn);margin-bottom:4px;"><span>⚠ Admin Mastery Test Assigned</span></div>
       <p class="muted" id="pendingTestInfo"></p>
       <button class="btn warn" style="width:100%;margin-top:8px;" onclick="openAssignedTest()">Take Test Now (Strict Lock)</button>
     </div>
 
-    <div class="card">
-      <h2><span>Squad Room & Leaderboard</span><span class="badge" id="stakeBadge">Live Squad</span></h2>
-      <div class="grid2">
+    <div class="seg-bar">
+      <button class="seg-btn active" onclick="switchSub('sq','board',this)">Leaderboard</button>
+      <button class="seg-btn" onclick="switchSub('sq','chat',this)">Squad Chat</button>
+      <button class="seg-btn" onclick="switchSub('sq','room',this)">Room</button>
+    </div>
+
+    <div id="sq-board" class="subpane active">
+      <div class="card">
+        <div class="card-title"><span>Live Leaderboard</span><span class="badge" id="stakeBadge">Live</span></div>
+        <p class="muted" id="cloudStatus" style="margin-bottom:8px;">Authenticating with cloud...</p>
+        <div id="leaderboard"></div>
+        <button class="btn warn sm" style="width:100%;margin-top:10px;" onclick="startDuel()">⚔ Start 1v1 Focus Duel (60m)</button>
+      </div>
+    </div>
+
+    <div id="sq-chat" class="subpane">
+      <div class="card">
+        <div class="chat-box" id="chatBox"></div>
+        <div class="row" style="margin-bottom:8px;">
+          <button class="btn sec sm" onclick="quickMsg('Finished 90m focus 🔥')">+90m Done</button>
+          <button class="btn sec sm" onclick="quickMsg('Anyone for a mock test?')">Mock Test?</button>
+          <button class="btn bad sm" id="voiceBtn" onclick="toggleVoiceNote()">🎤 Voice</button>
+        </div>
+        <div class="row">
+          <input id="chatInput" placeholder="Message squad..." style="margin:0;flex:1;" />
+          <button class="btn sm" onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sq-room" class="subpane">
+      <div class="card">
+        <div class="card-title"><span>Room Connection</span></div>
+        <label class="muted">Display Name</label>
         <input id="myName" placeholder="Your Name" />
+        <label class="muted" style="display:block;margin-top:8px;">Room Code</label>
         <input id="roomCode" placeholder="6-Digit Room Code" />
-      </div>
-      <div class="row" style="margin-top:7px;">
-        <button class="btn sm" onclick="joinRoom()">Join / Sync</button>
-        <button class="btn warn sm" onclick="startDuel()">⚔️ 1v1 Duel</button>
-        <label class="muted" style="font-size:11px;display:flex;align-items:center;gap:4px;">
-          <input type="checkbox" id="muteChatFocus" checked style="width:auto;margin:0;" /> Mute in Focus
+        <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:6px;margin-top:10px;">
+          <input type="checkbox" id="muteChatFocus" checked style="width:auto;margin:0;" /> Mute chat updates while timer is running
         </label>
+        <button class="btn" style="width:100%;margin-top:10px;" onclick="joinRoom()">Join / Sync Room</button>
       </div>
-      <p class="muted" id="cloudStatus" style="margin-top:5px;">Authenticating with cloud...</p>
-      <div id="leaderboard" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: SLEEP & PANIC SHEET -->
+  <section id="tab-tools" class="tab">
+    <div class="seg-bar">
+      <button class="seg-btn active" onclick="switchSub('tl','sleep',this)">Sleep & Debrief</button>
+      <button class="seg-btn" onclick="switchSub('tl','panic',this)">Panic Sheet</button>
+      <button class="seg-btn" onclick="switchSub('tl','backup',this)">Backup</button>
+    </div>
+
+    <div id="tl-sleep" class="subpane active">
+      <div class="card">
+        <div class="card-title"><span>90-Min Sleep Calculator</span></div>
+        <div class="grid2">
+          <div>
+            <label class="muted">Wake up at:</label>
+            <input type="time" id="wakeTime" value="06:30" />
+            <button class="btn sm" style="margin-top:6px;width:100%;" onclick="calcBedtimes()">Best Bedtimes</button>
+          </div>
+          <div>
+            <label class="muted">Sleeping now:</label>
+            <button class="btn sec sm" style="margin-top:24px;width:100%;" onclick="calcWakeFromNow()">Wake Alarms</button>
+          </div>
+        </div>
+        <div id="sleepResults" style="margin-top:10px;font-size:12px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Nightly Debrief</span></div>
+        <button class="btn sec sm" style="width:100%;" onclick="showNightlyDebrief()">Generate Today's Debrief</button>
+        <div id="debriefBox" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <div id="tl-panic" class="subpane">
+      <div class="card">
+        <div class="card-title"><span>Exam-Hall Panic Sheet</span></div>
+        <div class="grid2">
+          <select id="errSubj" style="margin:0;"></select>
+          <select id="errType" style="margin:0;">
+            <option>Conceptual Error</option><option>Silly Mistake</option><option>Forgot Formula</option><option>Time Ran Out</option>
+          </select>
+        </div>
+        <input id="errDesc" placeholder="Mistake or must-remember formula..." style="margin-top:6px;" />
+        <div class="grid2" style="margin-top:6px;">
+          <input id="mockScore" placeholder="Mock Score (e.g. 68/80)" style="margin:0;" />
+          <button class="btn sm" onclick="addError()">Save Entry</button>
+        </div>
+        <div id="errorList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div id="tl-backup" class="subpane">
+      <div class="card">
+        <div class="card-title"><span>Streak & Data Backup</span></div>
+        <div class="row">
+          <button class="btn sec sm" onclick="useFreezeToken()">❄ Freeze (<span id="freezeCount">2</span>)</button>
+          <button class="btn sec sm" onclick="exportData()">Export JSON</button>
+          <label class="btn sec sm" style="cursor:pointer;">Import JSON<input type="file" accept=".json" style="display:none;" onchange="importData(event)" /></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: CUSTOM THEME STUDIO & SETTINGS -->
+  <section id="tab-themes" class="tab">
+    <div class="card">
+      <div class="card-title"><span>Theme Presets</span><span class="badge" id="activeThemeName">Tactical Crimson</span></div>
+      <div class="theme-grid" id="themePresetGrid"></div>
     </div>
 
     <div class="card">
-      <h2>Squad Chat & Voice Notes (15s max)</h2>
-      <div class="chat-box" id="chatBox"></div>
-      <div class="row" style="margin-bottom:6px;">
-        <button class="btn sec sm" onclick="quickMsg('Finished 90m focus 🔥')">+90m Done</button>
-        <button class="btn sec sm" onclick="quickMsg('Anyone for a mock test?')">Mock Test?</button>
-        <button class="btn bad sm" id="voiceBtn" onclick="toggleVoiceNote()">🎤 Record Voice</button>
+      <div class="card-title"><span>Custom Theme Builder</span></div>
+      <div class="color-row"><span>Background</span><input type="color" id="pickBg" oninput="liveCustomTheme()" /></div>
+      <div class="color-row"><span>Card Surface</span><input type="color" id="pickCard" oninput="liveCustomTheme()" /></div>
+      <div class="color-row"><span>Accent Color</span><input type="color" id="pickAccent" oninput="liveCustomTheme()" /></div>
+      <div class="color-row" style="border:none;"><span>Text Color</span><input type="color" id="pickText" oninput="liveCustomTheme()" /></div>
+
+      <div class="grid2" style="margin-top:10px;">
+        <div>
+          <label class="muted">Corners</label>
+          <select id="uiRadiusSel" onchange="updateUiPrefs()">
+            <option value="4px">Sharp (Tactical)</option>
+            <option value="12px">Sleek (Default)</option>
+            <option value="20px">Rounded</option>
+          </select>
+        </div>
+        <div>
+          <label class="muted">Timer Style</label>
+          <select id="uiTimerSel" onchange="updateUiPrefs()">
+            <option value="ring">Circular Ring</option>
+            <option value="minimal">Minimalist (Swiss)</option>
+          </select>
+        </div>
       </div>
-      <div class="row">
-        <input id="chatInput" placeholder="Message squad..." style="margin:0;flex:1;" />
-        <button class="btn sm" onclick="sendChat()">Send</button>
+
+      <div class="row" style="margin-top:10px;">
+        <input id="customThemeName" placeholder="Name your theme..." style="margin:0;flex:1;" />
+        <button class="btn sm" onclick="saveCustomThemePreset()">Save Mode</button>
+      </div>
+      <div id="savedCustomThemes" class="row" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Exam Goals</span></div>
+      <div class="grid2">
+        <div><label class="muted">Exam Date</label><input type="date" id="examDateInput" onchange="saveSettings()" /></div>
+        <div><label class="muted">Daily Goal (hrs)</label><input type="number" step="0.5" id="dailyGoalInput" onchange="saveSettings()" /></div>
       </div>
     </div>
   </section>
 
   <!-- STEALTH ADMIN PANEL (HIDDEN UNTIL 5-TAP + PIN 3099) -->
   <section id="tab-admin" class="tab">
-    <div class="card" style="border-color:var(--accent2);">
-      <h2><span>🛡️ Admin HQ (Private)</span><button class="btn bad sm" onclick="hideAdmin()">Hide Admin</button></h2>
-      <p class="muted">Device UID: <b id="adminUidLabel" style="color:var(--accent);">Loading...</b></p>
+    <div class="card" style="border-color:var(--accent);">
+      <div class="card-title"><span>🛡 Admin HQ (Private)</span><button class="btn bad sm" onclick="hideAdmin()">Hide</button></div>
+      <p class="muted">UID: <b id="adminUidLabel" style="color:var(--accent);">Loading...</b></p>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn good sm" onclick="clearMyPenalties()">🧹 Clear My Penalties</button>
+        <button class="btn sec sm" onclick="exportWeeklyReport()">📋 Copy Report</button>
+      </div>
     </div>
 
     <div class="card">
-      <h2><span>Schroeder: Thermal Physics</span><span class="badge" id="schroederBadge">LOCKED</span></h2>
+      <div class="card-title"><span>Schroeder: Thermal Physics</span><span class="badge" id="schroederBadge">LOCKED</span></div>
       <div class="row" style="justify-content:space-between;">
-        <span class="muted">Today: <b id="schroederMins">0</b> / 45m cap (Freezes at D-21)</span>
+        <span class="muted">Today: <b id="schroederMins">0</b> / 45m cap (Freezes D-21)</span>
         <button class="btn sec sm" onclick="logSchroeder(15)">+15m</button>
       </div>
-      <div class="row" style="margin-top:5px;">
-        <input id="schroederNote" placeholder="Page / Problem (e.g. Ch 1, Prob 1.12)" style="margin:0;flex:1;" />
+      <div class="row" style="margin-top:6px;">
+        <input id="schroederNote" placeholder="Page / Problem..." style="margin:0;flex:1;" />
         <button class="btn sm" onclick="state.schroederNote=document.getElementById('schroederNote').value;save();">Save</button>
       </div>
-      <textarea id="adminScratch" placeholder="Private Admin Scratchpad (never synced)..." style="margin-top:6px;" oninput="state.adminScratch=this.value;save(false);"></textarea>
+      <textarea id="adminScratch" placeholder="Private Admin Scratchpad..." style="margin-top:6px;" oninput="state.adminScratch=this.value;save(false);"></textarea>
     </div>
 
     <div class="card">
-      <h2>Mastery Requests & Test Builder</h2>
+      <div class="card-title"><span>Mastery Requests & Test Builder</span></div>
       <div id="adminRequests" class="muted" style="margin-bottom:8px;">No pending mastery requests.</div>
       <div class="grid2">
         <input id="testTargetUser" placeholder="Target friend name" />
         <input id="testChapName" placeholder="Chapter name" />
       </div>
-      <textarea id="testQuestionsRaw" placeholder="One question per line:&#10;Q1: State Newton's 2nd law?&#10;Q2: Derive s = ut + 1/2 at^2"></textarea>
+      <textarea id="testQuestionsRaw" placeholder="One question per line..."></textarea>
       <div class="row" style="margin-top:6px;">
         <button class="btn sm" onclick="pushMasteryTest()">Push Test</button>
         <button class="btn sec sm" onclick="saveTestToBank()">Save Bank</button>
@@ -327,55 +752,50 @@
     </div>
 
     <div class="card">
-      <h2>Squad Master View & Submissions</h2>
-      <button class="btn sec sm" style="margin-bottom:8px;" onclick="exportWeeklyReport()">📋 Copy Weekly Report</button>
+      <div class="card-title"><span>Squad Master View & Submissions</span></div>
       <div id="adminMasterView" class="muted">Waiting for squad data...</div>
       <div id="adminSubmissions" style="margin-top:8px;"></div>
     </div>
   </section>
 </main>
 
-<!-- FEATURE EXPLAINER MODAL -->
+<!-- MODALS -->
 <div class="modal" id="guideModal">
   <div class="modal-box">
-    <h2 style="margin-bottom:8px;">🚀 Welcome to Exam Lock-In HQ</h2>
-    <p class="muted" style="margin-bottom:8px;">Built to crush hard exams without burning out or getting trapped in scrolling:</p>
-    <div class="msg"><b>⏱️ Focus & Scroll Bank:</b> Study 60m or 90m to bank 10m of guilt-free scrolling. Vault unlocks only after hitting your daily goal.</div>
-    <div class="msg"><b>🛡️ Anti-Cheat & Integrity %:</b> Random 60s Proof-Checks and 30s PDF Word-Clicks verify real focus. Leaving drops Integrity %.</div>
-    <div class="msg"><b>📖 In-App PDF Reader:</b> Read textbooks inside the app with a floating scratchpad so you never switch apps.</div>
-    <div class="msg"><b>📚 Syllabus & Mastery Tests:</b> Upload portion PDFs to auto-sort by exam date. Claiming Mastered triggers a focus-locked test.</div>
-    <div class="msg"><b>🌙 90-Min Sleep & Squad Chat:</b> Plan optimal sleep cycles, log errors, and compete via live leaderboard & voice notes.</div>
-    <button class="btn" style="width:100%;margin-top:10px;" onclick="state.seenGuide=true;save();closeModal('guideModal');">Let's Lock In</button>
+    <div class="card-title" style="color:var(--text);"><span>Welcome to Exam Lock-In HQ</span></div>
+    <div class="msg"><b>☰ Clean Navigation:</b> Tap the top-left menu to switch between Focus, Personal Code, Syllabus, PDF Reader, Squad, Tools, and Theme Studio.</div>
+    <div class="msg"><b>🎧 Built-In Focus Audio Engine:</b> 6 real-time synthesized music & focus modes (16 Hz Beta Flow, 40 Hz Gamma Recall, 10 Hz Alpha Calm, 60 BPM Baroque Piano, Lo-Fi Rain, Warm Brown Noise) plus a Local MP3 slot, 100% offline.</div>
+    <div class="msg"><b>⏱ Focus & Regain Grace:</b> First 20s after Start (or tapping Pair Regain) lets you switch to Regain penalty-free.</div>
+    <div class="msg"><b>⚖ Personal Code:</b> Upload your Blueprint PDF inside Personal Code to auto-sort Sins, Virtues, and Missions privately.</div>
+    <div class="msg"><b>🎨 Theme Studio:</b> Switch between 6 designer themes or build and save your own custom color & timer modes.</div>
+    <button class="btn" style="width:100%;margin-top:10px;" onclick="state.seenGuide=true;save();closeModal('guideModal');">Lock In</button>
   </div>
 </div>
 
-<!-- PROOF OF FOCUS MODAL -->
 <div class="modal" id="proofModal">
   <div class="modal-box">
-    <h2>⚠️ Proof-of-Focus Check</h2>
-    <p class="muted">Enter this code within <b id="proofCountdown">60</b>s to prove you're actively studying:</p>
-    <div style="font-size:32px;font-weight:800;text-align:center;letter-spacing:6px;margin:10px 0;color:var(--accent);" id="proofCode">4829</div>
+    <div class="card-title" style="color:var(--warn);"><span>⚠ Proof-of-Focus Check</span></div>
+    <p class="muted">Enter this code within <b id="proofCountdown">60</b>s:</p>
+    <div style="font-size:34px;font-weight:800;text-align:center;letter-spacing:6px;margin:12px 0;color:var(--accent);" id="proofCode">4829</div>
     <input id="proofInput" placeholder="4-digit code" inputmode="numeric" />
     <button class="btn good" style="width:100%;margin-top:10px;" onclick="verifyProof()">Verify Focus</button>
   </div>
 </div>
 
-<!-- STRICT ADMIN MASTERY TEST MODAL -->
 <div class="modal" id="activeTestModal">
   <div class="modal-box test-lock">
     <div class="watermark" id="testWatermark"></div>
-    <h2>🔒 Strict Mastery Test</h2>
-    <p class="muted">Do NOT switch apps, open split-screen, or pull up overlays. Focus breaches are logged. <b id="testTimerDisp" style="color:var(--warn);"></b></p>
+    <div class="card-title" style="color:var(--warn);"><span>🔒 Strict Mastery Test</span><b id="testTimerDisp"></b></div>
+    <p class="muted">Do NOT switch apps or open overlays. Focus breaches are logged.</p>
     <div id="testQuestionsArea" style="margin-top:10px;"></div>
     <p class="muted" style="margin-top:6px;">Focus Breaches: <b id="testBreachCount" style="color:var(--bad);">0</b></p>
     <button class="btn good" style="width:100%;margin-top:10px;" onclick="submitAssignedTest()">Submit Test</button>
   </div>
 </div>
 
-<!-- HIDDEN ADMIN PIN MODAL -->
 <div class="modal" id="adminPinModal">
   <div class="modal-box">
-    <h2>🔑 Admin Unlock</h2>
+    <div class="card-title" style="color:var(--text);"><span>🔑 Admin Unlock</span></div>
     <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" inputmode="numeric" />
     <div class="row" style="margin-top:10px;">
       <button class="btn sec" onclick="closeModal('adminPinModal')">Cancel</button>
@@ -384,22 +804,13 @@
   </div>
 </div>
 
-<nav id="bottomNav">
-  <button class="active" onclick="switchTab('focus',this)"><span>⏱️</span>Focus</button>
-  <button onclick="switchTab('reader',this)"><span>📖</span>PDF</button>
-  <button onclick="switchTab('syllabus',this)"><span>📚</span>Syllabus</button>
-  <button onclick="switchTab('tools',this)"><span>🌙</span>Tools</button>
-  <button onclick="switchTab('squad',this)"><span>🏆</span>Squad</button>
-  <button id="adminNavBtn" class="hidden" onclick="switchTab('admin',this)"><span>🛡️</span>Admin</button>
-</nav>
-
 <script>
-// === PDF.JS WORKER FIX ===
+// === PDF.JS WORKER ===
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 }
 
-// === LIVE FIREBASE CONFIGURATION ===
+// === LIVE FIREBASE CONFIG ===
 const firebaseConfig = {
   apiKey: "AIzaSyD5Tprdy4st361Vbd1QxH6-S10V6KiDhVY",
   authDomain: "exam-lockin.firebaseapp.com",
@@ -420,33 +831,49 @@ function localDateKey(ms = nowMs()) {
 function safeKey(str) { return String(str || "User").trim().replace(/[.#$\[\]\/]/g, "_") || "User"; }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
+// === DESIGNER THEME PRESETS ===
 const THEMES = {
-  cyber:   { bg:'#0b0e14', card:'#131823', card2:'#1a2130', accent:'#38bdf8', accent2:'#818cf8' },
-  purple:  { bg:'#0d0a16', card:'#171226', card2:'#211a36', accent:'#a855f7', accent2:'#ec4899' },
-  matrix:  { bg:'#060f09', card:'#0c1c12', card2:'#132b1c', accent:'#22c55e', accent2:'#4ade80' },
-  crimson: { bg:'#14090b', card:'#211014', card2:'#2e171c', accent:'#f43f5e', accent2:'#fb923c' }
+  tactical: { name:'Tactical Crimson', bg:'#050506', card:'#0e0f12', card2:'#16181d', border:'#23262f', text:'#f4f4f6', muted:'#8a8f9e', accent:'#ef4444', accentFg:'#ffffff' },
+  obsidian: { name:'Obsidian Gold',    bg:'#090807', card:'#141210', card2:'#1d1a16', border:'#2d2820', text:'#f5f1e8', muted:'#9c9484', accent:'#d4af37', accentFg:'#120f08' },
+  swiss:    { name:'Swiss Monochrome', bg:'#0c0d0e', card:'#141618', card2:'#1c1f22', border:'#282c30', text:'#ffffff', muted:'#8b929a', accent:'#4ade80', accentFg:'#051c0d' },
+  cyber:    { name:'Cyber Ice',        bg:'#0b0e14', card:'#131823', card2:'#1a2130', border:'#252f45', text:'#e6edf7', muted:'#8b9bb4', accent:'#38bdf8', accentFg:'#05101a' },
+  void:     { name:'Void Violet',      bg:'#0b0812', card:'#151022', card2:'#1f1733', border:'#30254a', text:'#f2ecff', muted:'#9a8eb8', accent:'#a855f7', accentFg:'#ffffff' },
+  paper:    { name:'Paper Light',      bg:'#f4f4f2', card:'#ffffff', card2:'#ecece9', border:'#d6d6d1', text:'#111827', muted:'#6b7280', accent:'#2563eb', accentFg:'#ffffff' }
 };
 const DEFAULT_SUBJECTS = ["Math", "Science", "Social Science", "English", "Hindi", "Kannada"];
 const STAGES = ["Read", "Problems", "Feynman", "Timed Test", "Mastered"];
 
 let state = JSON.parse(localStorage.getItem('examLockInV2') || 'null') || {
-  seenGuide: false, theme: 'cyber', customAccent: '',
+  seenGuide: false, theme: 'tactical', customColors: null, customThemes: [],
+  uiRadius: '12px', uiTimer: 'ring',
+  audioTrack: 'beta16', audioVol: 45, audioMod: 0.12, autoPlayAudio: false,
   examDate: "2027-02-20", dailyGoalHrs: 4.5, todayKey: localDateKey(),
   streak: 1, freezeTokens: 2, activeMins: 0, passiveMins: 0, bankMins: 0,
-  slips: 0, proofPassed: 0, proofMissed: 0, subjMins: {}, top3: [],
+  slips: 0, proofPassed: 0, proofMissed: 0, lastPardonTs: 0, subjMins: {}, top3: [],
   schroederMins: 0, schroederNote: "", adminScratch: "",
   subjects: DEFAULT_SUBJECTS, selectedSubj: "Math",
   chapters: [{ id: 1, subj: "Math", name: "Sample Chapter", examDate: "2027-02-18", stages: [true,false,false,false,false], pendingAdmin: false, masteredAt: null }],
+  virtues: [], missions: [],
   errors: [], pdfPage: 1, pdfNotes: "",
   myName: "Jagan", roomCode: "NEON27", testBank: [],
   chat: [{ name: "System", text: "Connecting to live squad room..." }]
 };
+if (!Array.isArray(state.virtues)) state.virtues = [];
+if (!Array.isArray(state.missions)) state.missions = [];
+if (!Array.isArray(state.customThemes)) state.customThemes = [];
+if (!THEMES[state.theme] && state.theme !== 'custom') state.theme = 'tactical';
+if (!state.uiRadius) state.uiRadius = '12px';
+if (!state.uiTimer) state.uiTimer = 'ring';
+if (!state.audioTrack) state.audioTrack = 'beta16';
+if (typeof state.audioVol !== 'number') state.audioVol = 45;
+if (typeof state.audioMod !== 'number') state.audioMod = 0.12;
 
 const todayNow = localDateKey();
 if (state.todayKey !== todayNow) {
   if (state.activeMins + state.passiveMins >= 30) state.streak++;
   state.todayKey = todayNow; state.activeMins = 0; state.passiveMins = 0;
   state.schroederMins = 0; state.slips = 0; state.proofMissed = 0; state.top3 = [];
+  state.virtues.forEach(v => { if (v.today !== 'held') v.streak = 0; v.today = null; });
 }
 
 function save(render = true) {
@@ -455,20 +882,498 @@ function save(render = true) {
 }
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-function switchTab(id, el) {
+
+// === DRAWER & NAVIGATION ===
+function toggleDrawer(open) {
+  document.getElementById('navDrawer').classList.toggle('open', open);
+  document.getElementById('drawerBackdrop').classList.toggle('open', open);
+}
+function switchTab(id) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active');
-  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById('tab-' + id);
   if (el) el.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  toggleDrawer(false);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+function switchSub(prefix, pane, btn) {
+  const parent = btn.closest('.tab');
+  parent.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  parent.querySelectorAll('.subpane').forEach(p => p.classList.remove('active'));
+  document.getElementById(`${prefix}-${pane}`).classList.add('active');
 }
 
-// === THEMES ===
-function applyTheme(k) {
-  const t = THEMES[k] || THEMES.cyber; state.theme = k; state.customAccent = '';
-  Object.entries(t).forEach(([p,v]) => document.documentElement.style.setProperty('--' + p, v));
+// === SCIENTIFICALLY GROUNDED FOCUS AUDIO ENGINE (100% OFFLINE WEB AUDIO SYNTH) ===
+const AUDIO_TRACKS = [
+  { id: 'beta16',  name: '16 Hz Beta Flow',    tag: 'D Dorian pad + 16 Hz focus pulse', rate: 16 },
+  { id: 'gamma40', name: '40 Hz Gamma Recall', tag: '40 Hz shimmer + memory synth',     rate: 40 },
+  { id: 'alpha10', name: '10 Hz Alpha Calm',   tag: '60 BPM deep flow + 10 Hz drone',   rate: 10 },
+  { id: 'baroque', name: '60 BPM Baroque',     tag: 'Generative felt piano arpeggios',  rate: 0  },
+  { id: 'lofi',    name: 'Lo-Fi Rain & Keys',  tag: 'Soft rain + muted Rhodes chords',  rate: 16 },
+  { id: 'brown',   name: 'Warm Brown Noise',   tag: 'Deep room mask + optional 16 Hz',  rate: 16 }
+];
+
+let audioCtx = null, audioPlaying = false, masterGain = null, amGain = null, amLfo = null, amDepthGain = null;
+let synthNodes = [], synthTimers = [], localAudioUrl = null, localAudioName = "";
+
+function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function ensureAudioCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function makeNoiseBuffer(type = 'brown', seconds = 3) {
+  const sr = audioCtx.sampleRate, len = sr * seconds;
+  const buf = audioCtx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const out = buf.getChannelData(ch);
+    if (type === 'brown') {
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        last = (last + 0.02 * w) / 1.02;
+        out[i] = last * 3.2;
+      }
+    } else {
+      // Pink noise (Paul Kellet filter)
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
+        b6 = w * 0.115926;
+      }
+    }
+  }
+  return buf;
+}
+
+function createStereoDelay(dest, timeL = 0.38, timeR = 0.52, feedback = 0.32, wetLevel = 0.28) {
+  const input = audioCtx.createGain();
+  const dL = audioCtx.createDelay(1.5), dR = audioCtx.createDelay(1.5);
+  dL.delayTime.value = timeL; dR.delayTime.value = timeR;
+  const fbL = audioCtx.createGain(), fbR = audioCtx.createGain();
+  fbL.gain.value = feedback; fbR.gain.value = feedback;
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+  const wet = audioCtx.createGain(); wet.gain.value = wetLevel;
+  const merger = audioCtx.createChannelMerger(2);
+
+  input.connect(lp);
+  lp.connect(dL); lp.connect(dR);
+  dL.connect(fbL); fbL.connect(dR);
+  dR.connect(fbR); fbR.connect(dL);
+  dL.connect(merger, 0, 0);
+  dR.connect(merger, 0, 1);
+  merger.connect(wet);
+  wet.connect(dest);
+  synthNodes.push(input, dL, dR, fbL, fbR, lp, wet, merger);
+  return input;
+}
+
+function playSynthVoice(dest, delayBus, freq, dur, vol, type = 'triangle', attack = 0.04, cutoff = 1600) {
+  if (!audioPlaying || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const filt = audioCtx.createBiquadFilter();
+  const g = audioCtx.createGain();
+
+  osc1.type = type; osc1.frequency.setValueAtTime(freq, now);
+  osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 1.003, now);
+
+  filt.type = 'lowpass';
+  filt.frequency.setValueAtTime(cutoff, now);
+  filt.frequency.exponentialRampToValueAtTime(Math.max(240, cutoff * 0.42), now + dur);
+
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(vol, now + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  osc1.connect(filt); osc2.connect(filt);
+  filt.connect(g);
+  g.connect(dest);
+  if (delayBus) g.connect(delayBus);
+
+  osc1.start(now); osc2.start(now);
+  osc1.stop(now + dur + 0.08); osc2.stop(now + dur + 0.08);
+}
+
+function stopSynthEngine() {
+  synthTimers.forEach(id => clearInterval(id));
+  synthTimers = [];
+  synthNodes.forEach(n => {
+    try { if (typeof n.stop === 'function') n.stop(); } catch (e) {}
+    try { n.disconnect(); } catch (e) {}
+  });
+  synthNodes = [];
+  if (amLfo) { try { amLfo.stop(); amLfo.disconnect(); } catch (e) {} amLfo = null; }
+  if (amDepthGain) { try { amDepthGain.disconnect(); } catch (e) {} amDepthGain = null; }
+  if (amGain) { try { amGain.disconnect(); } catch (e) {} amGain = null; }
+  if (masterGain) { try { masterGain.disconnect(); } catch (e) {} masterGain = null; }
+  const el = document.getElementById('localAudioEl');
+  if (el) { el.pause(); }
+}
+
+function applyModulationBus(rateHz) {
+  // Post-reverb amplitude modulation so reverb doesn't smear the 16 Hz / 40 Hz / 10 Hz rhythm
+  const depth = rateHz > 0 ? (Number(state.audioMod) || 0) : 0;
+  amGain.gain.setValueAtTime(1 - depth * 0.5, audioCtx.currentTime);
+  if (rateHz > 0 && depth > 0) {
+    amLfo = audioCtx.createOscillator();
+    amDepthGain = audioCtx.createGain();
+    amLfo.type = 'sine';
+    amLfo.frequency.setValueAtTime(rateHz, audioCtx.currentTime);
+    amDepthGain.gain.setValueAtTime(depth * 0.5, audioCtx.currentTime);
+    amLfo.connect(amDepthGain);
+    amDepthGain.connect(amGain.gain);
+    amLfo.start();
+  }
+}
+
+function startSynthTrack(trackId) {
+  stopSynthEngine();
+  if (trackId === 'local') {
+    const el = document.getElementById('localAudioEl');
+    if (!localAudioUrl) { alert("Load an MP3 file first using 'Load Local MP3'."); audioPlaying = false; updateAudioUI(); return; }
+    el.volume = (state.audioVol || 45) / 100;
+    el.play().catch(() => alert("Tap Play again to start audio."));
+    audioPlaying = true; updateAudioUI(); return;
+  }
+
+  ensureAudioCtx();
+  audioPlaying = true;
+
+  const trackMeta = AUDIO_TRACKS.find(t => t.id === trackId) || AUDIO_TRACKS[0];
+  masterGain = audioCtx.createGain();
+  const targetVol = Math.max(0.001, (state.audioVol / 100) * 0.55);
+  masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+  masterGain.gain.linearRampToValueAtTime(targetVol, audioCtx.currentTime + 1.2);
+  masterGain.connect(audioCtx.destination);
+
+  // Music bus -> post-reverb AM modulation -> masterGain
+  amGain = audioCtx.createGain();
+  amGain.connect(masterGain);
+  applyModulationBus(trackMeta.rate);
+
+  const bus = audioCtx.createGain();
+  bus.connect(amGain);
+  synthNodes.push(bus);
+
+  // Helper: continuous warm filtered noise bed
+  const addNoiseBed = (type, cutoff, gainVal) => {
+    const src = audioCtx.createBufferSource();
+    src.buffer = makeNoiseBuffer(type, 3);
+    src.loop = true;
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = cutoff;
+    const g = audioCtx.createGain(); g.gain.value = gainVal;
+    src.connect(lp); lp.connect(g); g.connect(bus);
+    src.start();
+    synthNodes.push(src, lp, g);
+  };
+
+  if (trackId === 'brown') {
+    addNoiseBed('brown', 420, 0.72);
+  }
+  else if (trackId === 'beta16') {
+    // 16 Hz Beta Flow: D Dorian warm pads + soft FM plucks + stochastic brown noise floor
+    addNoiseBed('brown', 320, 0.14);
+    const delay = createStereoDelay(bus, 0.375, 0.5, 0.36, 0.32);
+    const chords = [
+      [50, 57, 60, 64, 69], // Dm9
+      [48, 55, 59, 62, 67], // Cmaj9
+      [53, 57, 60, 64, 69], // Fmaj7
+      [55, 59, 62, 65, 69]  // G13
+    ];
+    const dorian = [62, 64, 65, 67, 69, 71, 72, 74];
+    let step = 0;
+    const playBar = () => {
+      const ch = chords[step % chords.length];
+      ch.forEach((n, idx) => {
+        playSynthVoice(bus, delay, midiToFreq(n), 7.8, idx === 0 ? 0.11 : 0.055, 'sine', 1.8, 950);
+      });
+      step++;
+    };
+    playBar();
+    synthTimers.push(setInterval(playBar, 6000));
+    synthTimers.push(setInterval(() => {
+      if (Math.random() < 0.7) {
+        const note = dorian[Math.floor(Math.random() * dorian.length)];
+        playSynthVoice(bus, delay, midiToFreq(note), 2.4, 0.05, 'triangle', 0.03, 1400);
+      }
+    }, 1000));
+  }
+  else if (trackId === 'gamma40') {
+    // 40 Hz Gamma Recall: stereo 200Hz/240Hz binaural shimmer + crisp crystalline recall arps
+    addNoiseBed('pink', 500, 0.08);
+    const merger = audioCtx.createChannelMerger(2);
+    const oL = audioCtx.createOscillator(), oR = audioCtx.createOscillator();
+    const gB = audioCtx.createGain(); gB.gain.value = 0.055;
+    oL.type = 'sine'; oR.type = 'sine';
+    oL.frequency.value = 200; oR.frequency.value = 240; // 40 Hz binaural diff
+    oL.connect(merger, 0, 0); oR.connect(merger, 0, 1);
+    merger.connect(gB); gB.connect(masterGain);
+    oL.start(); oR.start();
+    synthNodes.push(merger, oL, oR, gB);
+
+    const delay = createStereoDelay(bus, 0.3, 0.45, 0.35, 0.34);
+    const pads = [[57, 64, 67, 71], [53, 60, 64, 69], [55, 62, 67, 71], [52, 59, 64, 67]];
+    const bells = [69, 71, 72, 76, 79, 81];
+    let pIdx = 0;
+    const playPad = () => {
+      pads[pIdx % pads.length].forEach((n, i) => playSynthVoice(bus, delay, midiToFreq(n), 6.5, i === 0 ? 0.09 : 0.05, 'sine', 1.4, 1200));
+      pIdx++;
+    };
+    playPad();
+    synthTimers.push(setInterval(playPad, 5500));
+    synthTimers.push(setInterval(() => {
+      const n = bells[Math.floor(Math.random() * bells.length)];
+      playSynthVoice(bus, delay, midiToFreq(n), 1.8, 0.045, 'sine', 0.02, 2200);
+    }, 1250));
+  }
+  else if (trackId === 'alpha10') {
+    // 10 Hz Alpha Calm: 60 BPM steady sub pulse + deep atmospheric pads + pentatonic echoes
+    addNoiseBed('brown', 280, 0.16);
+    const delay = createStereoDelay(bus, 0.5, 0.75, 0.42, 0.36);
+    const chords = [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [43, 50, 55, 59, 62], [40, 47, 52, 55, 59]];
+    const penta = [60, 64, 67, 69, 72, 76];
+    let idx = 0;
+    const playPad = () => {
+      chords[idx % chords.length].forEach((n, i) => playSynthVoice(bus, delay, midiToFreq(n), 9.0, i === 0 ? 0.12 : 0.055, 'sine', 2.2, 780));
+      idx++;
+    };
+    playPad();
+    synthTimers.push(setInterval(playPad, 8000));
+    // Gentle 60 BPM (1000ms) heartbeat pulse
+    let beat = 0;
+    synthTimers.push(setInterval(() => {
+      if (beat % 2 === 0) playSynthVoice(bus, null, 110, 0.45, 0.06, 'sine', 0.02, 320);
+      if (beat % 3 === 0 && Math.random() < 0.75) {
+        const n = penta[Math.floor(Math.random() * penta.length)];
+        playSynthVoice(bus, delay, midiToFreq(n), 3.2, 0.045, 'sine', 0.08, 1200);
+      }
+      beat++;
+    }, 1000));
+  }
+  else if (trackId === 'baroque') {
+    // 60 BPM Baroque Study Piano (Bach-inspired broken arpeggio figures, flat soothing dynamics)
+    const delay = createStereoDelay(bus, 0.25, 0.375, 0.24, 0.22);
+    const prog = [
+      [48, 52, 55, 60, 64, 55, 60, 64], // C
+      [48, 50, 57, 62, 65, 57, 62, 65], // Dm7/C
+      [47, 50, 55, 62, 65, 55, 62, 65], // G7/B
+      [48, 52, 55, 60, 64, 55, 60, 64], // C
+      [48, 52, 57, 64, 69, 57, 64, 69], // Am/C
+      [48, 50, 54, 57, 62, 54, 57, 62], // D7/C
+      [47, 50, 55, 62, 67, 55, 62, 67], // G/B
+      [45, 48, 52, 57, 60, 52, 57, 60]  // Am
+    ];
+    let bar = 0, noteIdx = 0;
+    const stepNote = () => {
+      const pattern = prog[bar % prog.length];
+      const midi = pattern[noteIdx];
+      playSynthVoice(bus, delay, midiToFreq(midi), 1.35, noteIdx === 0 ? 0.13 : 0.085, 'triangle', 0.012, 1650);
+      noteIdx++;
+      if (noteIdx >= pattern.length) { noteIdx = 0; bar++; }
+    };
+    stepNote();
+    // 60 BPM = 1000ms quarter note, 8th-note arpeggio = 500ms
+    synthTimers.push(setInterval(stepNote, 500));
+  }
+  else if (trackId === 'lofi') {
+    // Lo-Fi Rain & Soft Rhodes Chords (zero drums, zero lyrics)
+    addNoiseBed('pink', 1150, 0.19);
+    addNoiseBed('brown', 260, 0.18);
+    const delay = createStereoDelay(bus, 0.42, 0.58, 0.34, 0.28);
+    const chords = [
+      [53, 57, 60, 64, 67], // Fmaj9
+      [52, 55, 59, 62, 67], // Em7
+      [50, 53, 57, 60, 64], // Dm9
+      [48, 52, 55, 59, 62]  // Cmaj9
+    ];
+    let cIdx = 0;
+    const strumChord = () => {
+      const ch = chords[cIdx % chords.length];
+      ch.forEach((n, i) => {
+        setTimeout(() => {
+          if (audioPlaying) playSynthVoice(bus, delay, midiToFreq(n), 4.6, i === 0 ? 0.1 : 0.055, 'sine', 0.03, 980);
+        }, i * 55);
+      });
+      cIdx++;
+    };
+    strumChord();
+    synthTimers.push(setInterval(strumChord, 4400));
+  }
+
+  updateAudioUI();
+}
+
+function toggleFocusAudio() {
+  if (audioPlaying) {
+    audioPlaying = false;
+    stopSynthEngine();
+    updateAudioUI();
+  } else {
+    startSynthTrack(state.audioTrack || 'beta16');
+  }
+}
+
+function selectAudioTrack(id) {
+  state.audioTrack = id;
+  save(false);
+  if (audioPlaying) startSynthTrack(id);
+  else updateAudioUI();
+}
+
+function setAudioVolume(v) {
+  state.audioVol = Number(v);
+  document.getElementById('audioVolLabel').textContent = `${state.audioVol}%`;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(Math.max(0.0001, (state.audioVol / 100) * 0.55), audioCtx.currentTime, 0.08);
+  }
+  const el = document.getElementById('localAudioEl');
+  if (el) el.volume = state.audioVol / 100;
   save(false);
 }
-function applyCustomAccent(hex) { state.customAccent = hex; document.documentElement.style.setProperty('--accent', hex); save(false); }
+
+function setAudioModDepth(val) {
+  state.audioMod = Number(val);
+  save(false);
+  if (audioPlaying && state.audioTrack !== 'local') startSynthTrack(state.audioTrack);
+}
+
+function loadLocalAudio(e) {
+  const f = e.target.files[0]; if (!f) return;
+  if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+  localAudioUrl = URL.createObjectURL(f);
+  localAudioName = f.name.replace(/\.[^.]+$/, '').slice(0, 22);
+  const el = document.getElementById('localAudioEl');
+  el.src = localAudioUrl;
+  state.audioTrack = 'local';
+  startSynthTrack('local');
+}
+
+function updateAudioUI() {
+  const cur = AUDIO_TRACKS.find(t => t.id === state.audioTrack);
+  const label = state.audioTrack === 'local' ? (localAudioName || 'Local MP3') : (cur ? cur.name : '16 Hz Beta Flow');
+  document.getElementById('audioStatusBadge').textContent = audioPlaying ? label : 'OFF';
+  document.getElementById('audioEq').classList.toggle('playing', audioPlaying);
+  document.getElementById('quickAudioBtn').textContent = audioPlaying ? `🔊 ${label.split(' ')[0]}` : '🎧 Audio Off';
+  document.getElementById('quickAudioBtn').classList.toggle('good', audioPlaying);
+  document.getElementById('quickAudioBtn').classList.toggle('sec', !audioPlaying);
+  document.getElementById('deckPlayBtn').textContent = audioPlaying ? '⏹ Stop' : '▶ Play';
+  document.getElementById('deckPlayBtn').classList.toggle('bad', audioPlaying);
+
+  const cards = AUDIO_TRACKS.map(t =>
+    `<button class="track-card ${state.audioTrack === t.id ? 'active' : ''}" onclick="selectAudioTrack('${t.id}')">
+      <div class="track-name"><span>${t.name}</span>${state.audioTrack === t.id && audioPlaying ? '<span style="color:var(--accent);">●</span>' : ''}</div>
+      <div class="track-tag">${t.tag}</div>
+    </button>`
+  ).join('') + (localAudioUrl ? `<button class="track-card ${state.audioTrack === 'local' ? 'active' : ''}" style="grid-column:1/-1;" onclick="selectAudioTrack('local')"><div class="track-name"><span>🎵 ${esc(localAudioName)}</span>${state.audioTrack === 'local' && audioPlaying ? '<span style="color:var(--accent);">●</span>' : ''}</div><div class="track-tag">Loaded local track (loops seamlessly)</div></button>` : '');
+  document.getElementById('trackGrid').innerHTML = cards;
+}
+
+// === CUSTOM THEME ENGINE ===
+function shiftHex(hex, amt) {
+  let c = hex.replace('#','');
+  if (c.length === 3) c = c.split('').map(x=>x+x).join('');
+  const num = parseInt(c, 16);
+  const r = Math.min(255, Math.max(0, (num >> 16) + amt));
+  const g = Math.min(255, Math.max(0, ((num >> 8) & 0xff) + amt));
+  const b = Math.min(255, Math.max(0, (num & 0xff) + amt));
+  return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+function isLightColor(hex) {
+  const c = hex.replace('#','');
+  const r = parseInt(c.substr(0,2),16), g = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16);
+  return (r*299 + g*587 + b*114)/1000 > 155;
+}
+function applyVars(t) {
+  const r = document.documentElement.style;
+  r.setProperty('--bg', t.bg);
+  r.setProperty('--card', t.card);
+  r.setProperty('--card2', t.card2 || shiftHex(t.card, isLightColor(t.card) ? -14 : 12));
+  r.setProperty('--border', t.border || shiftHex(t.card, isLightColor(t.card) ? -30 : 26));
+  r.setProperty('--text', t.text);
+  r.setProperty('--muted', t.muted || (isLightColor(t.bg) ? '#6b7280' : '#8a8f9e'));
+  r.setProperty('--accent', t.accent);
+  r.setProperty('--accent-fg', t.accentFg || (isLightColor(t.accent) ? '#09090b' : '#ffffff'));
+  r.setProperty('--radius', state.uiRadius || '12px');
+  document.body.classList.toggle('timer-minimal', state.uiTimer === 'minimal');
+}
+function applyTheme(key) {
+  if (key === 'custom' && state.customColors) {
+    state.theme = 'custom';
+    applyVars(state.customColors);
+  } else {
+    const t = THEMES[key] || THEMES.tactical;
+    state.theme = key;
+    state.customColors = { bg: t.bg, card: t.card, accent: t.accent, text: t.text };
+    applyVars(t);
+  }
+  syncThemeInputs();
+  save(true);
+}
+function syncThemeInputs() {
+  const c = state.customColors || THEMES[state.theme] || THEMES.tactical;
+  document.getElementById('pickBg').value = c.bg;
+  document.getElementById('pickCard').value = c.card;
+  document.getElementById('pickAccent').value = c.accent;
+  document.getElementById('pickText').value = c.text;
+  document.getElementById('uiRadiusSel').value = state.uiRadius || '12px';
+  document.getElementById('uiTimerSel').value = state.uiTimer || 'ring';
+}
+function liveCustomTheme() {
+  state.theme = 'custom';
+  state.customColors = {
+    bg: document.getElementById('pickBg').value,
+    card: document.getElementById('pickCard').value,
+    accent: document.getElementById('pickAccent').value,
+    text: document.getElementById('pickText').value
+  };
+  applyVars(state.customColors);
+  document.getElementById('activeThemeName').textContent = 'Custom Mode';
+  save(false);
+}
+function updateUiPrefs() {
+  state.uiRadius = document.getElementById('uiRadiusSel').value;
+  state.uiTimer = document.getElementById('uiTimerSel').value;
+  applyVars(state.theme === 'custom' && state.customColors ? state.customColors : (THEMES[state.theme] || THEMES.tactical));
+  save(false);
+}
+function saveCustomThemePreset() {
+  const name = document.getElementById('customThemeName').value.trim();
+  if (!name) { alert("Give your custom theme a name."); return; }
+  state.customThemes.push({
+    name,
+    bg: document.getElementById('pickBg').value,
+    card: document.getElementById('pickCard').value,
+    accent: document.getElementById('pickAccent').value,
+    text: document.getElementById('pickText').value
+  });
+  document.getElementById('customThemeName').value = "";
+  save();
+}
+function applySavedCustom(idx) {
+  const c = state.customThemes[idx]; if (!c) return;
+  state.theme = 'custom';
+  state.customColors = { bg: c.bg, card: c.card, accent: c.accent, text: c.text };
+  applyVars(state.customColors);
+  syncThemeInputs();
+  document.getElementById('activeThemeName').textContent = c.name;
+  save();
+}
+function delSavedCustom(idx) { state.customThemes.splice(idx, 1); save(); }
 
 // === STEALTH ADMIN (5-TAP TITLE + PIN 3099) ===
 let titleTaps = 0, tapTimer = null, isAdminUnlocked = false;
@@ -483,40 +1388,171 @@ function verifyAdminPin() {
     document.getElementById('adminNavBtn').classList.remove('hidden');
     document.getElementById('adminPinInput').value = "";
     closeModal('adminPinModal');
-    switchTab('admin', document.getElementById('adminNavBtn'));
+    switchTab('admin');
     attachAdminListeners();
   } else { alert("Invalid PIN"); }
 }
 function hideAdmin() {
   isAdminUnlocked = false;
   document.getElementById('adminNavBtn').classList.add('hidden');
-  switchTab('focus', document.querySelector('nav button'));
+  switchTab('focus');
+}
+function clearMyPenalties() {
+  state.slips = 0; state.proofMissed = 0;
+  syncToCloud(running ? 'In Focus' : 'Idle');
+  save(); alert("🧹 Your penalties & slips have been cleared!");
+}
+function pardonMember(userName) {
+  if (!userName) return;
+  if (safeKey(userName) === safeKey(state.myName)) { clearMyPenalties(); return; }
+  if (!db || !currentUid) { alert("Not connected to Firebase."); return; }
+  db.ref(`rooms/${safeKey(state.roomCode)}/tests/${safeKey(userName)}_pardon`).set({ by: state.myName, ts: nowMs() })
+    .then(() => {
+      db.ref(`rooms/${safeKey(state.roomCode)}/members/${safeKey(userName)}`).update({ slips: 0, integrity: 100 });
+      quickMsg(`🛡 Admin cleared penalties for ${userName}!`);
+      alert(`Penalties cleared for ${userName}!`);
+    }).catch(() => alert("Permission denied — verify Admin UID in Firebase Rules."));
 }
 
-// === FOCUS ENGINE (DRIFT-FREE TIMER + PROOF-OF-FOCUS) ===
+// === PERSONAL CODE (SINS, VIRTUES, MISSIONS + PDF AUTO-SORTER) ===
+document.getElementById('codePdfInput').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f || !window.pdfjsLib) return;
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    let txt = "";
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const p = await pdf.getPage(i);
+      txt += (await p.getTextContent()).items.map(x => x.str).join(' ') + "\n";
+    }
+    document.getElementById('rawCodeText').value = txt;
+    parseCodeText();
+  } catch (err) { alert("Failed to read PDF. Make sure internet is on once so PDF.js loads."); }
+});
+function parseCodeText() {
+  const raw = document.getElementById('rawCodeText').value.trim();
+  if (!raw) { alert("Upload a Blueprint PDF or paste your code text first."); return; }
+  const flat = raw.replace(/\u200B/g, '').replace(/\s+/g, ' ');
+  let addedV = 0, addedM = 0;
+
+  const svRe = /Sin:\s*(.*?)\s*\|\s*Virtue:\s*(.*?)\s*Check:\s*(.*?)(?=\s*Sin:|\s*MAIN MISSIONS|\s*Mission:|$)/gi;
+  let m;
+  while ((m = svRe.exec(flat)) !== null) {
+    const sin = m[1].trim(), virtue = m[2].trim(), check = m[3].trim();
+    if (sin && virtue && !state.virtues.some(v => v.virtue.toLowerCase() === virtue.toLowerCase())) {
+      state.virtues.push({ id: Date.now() + Math.random(), sin, virtue, check, streak: 0, totalHeld: 0, today: null });
+      addedV++;
+    }
+  }
+  const mmSplit = flat.split(/MAIN MISSIONS(?:\s*\(\d{4}\))?/i);
+  const mmBlock = mmSplit.length > 1 ? mmSplit.slice(1).join(' ') : flat;
+  const missionRe = /Mission:\s*([^:]+):\s*(.*?)(?=\s*Mission:|\s*Auto-Sort Ready|$)/gi;
+  while ((m = missionRe.exec(mmBlock)) !== null) {
+    const title = m[1].trim(), desc = m[2].trim();
+    if (title && !state.missions.some(x => x.title.toLowerCase() === title.toLowerCase())) {
+      state.missions.push({ id: Date.now() + Math.random(), title, desc, pct: 0, note: "" });
+      addedM++;
+    }
+  }
+  if (addedM === 0 && raw.match(/MAIN MISSIONS/i)) {
+    raw.split(/MAIN MISSIONS(?:\s*\(\d{4}\))?/i).slice(1).join('\n').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+      if (line.includes(':') && !/^Sin:/i.test(line) && !/^Check:/i.test(line)) {
+        const idx = line.indexOf(':');
+        const title = line.slice(0, idx).replace(/^Mission:\s*/i, '').trim(), desc = line.slice(idx + 1).trim();
+        if (title.length > 1 && !state.missions.some(x => x.title.toLowerCase() === title.toLowerCase())) {
+          state.missions.push({ id: Date.now() + Math.random(), title, desc, pct: 0, note: "" });
+          addedM++;
+        }
+      }
+    });
+  }
+  document.getElementById('rawCodeText').value = "";
+  save();
+  alert(`Auto-sorted ${addedV} Sins & Virtues and ${addedM} Main Missions!`);
+}
+function addVirtue() {
+  const sin = document.getElementById('newSinInput').value.trim();
+  const virtue = document.getElementById('newVirtueInput').value.trim();
+  const check = document.getElementById('newCheckInput').value.trim();
+  if (!sin || !virtue) { alert("Enter both Sin and Virtue."); return; }
+  state.virtues.push({ id: Date.now(), sin, virtue, check: check || "Hold the line today.", streak: 0, totalHeld: 0, today: null });
+  document.getElementById('newSinInput').value = ""; document.getElementById('newVirtueInput').value = ""; document.getElementById('newCheckInput').value = "";
+  save();
+}
+function markVirtue(id, status) {
+  const v = state.virtues.find(x => x.id === id); if (!v) return;
+  if (v.today === status) {
+    if (status === 'held') { v.streak = Math.max(0, v.streak - 1); v.totalHeld = Math.max(0, v.totalHeld - 1); }
+    v.today = null;
+  } else {
+    if (v.today === 'held') { v.streak = Math.max(0, v.streak - 1); v.totalHeld = Math.max(0, v.totalHeld - 1); }
+    v.today = status;
+    if (status === 'held') { v.streak = (v.streak || 0) + 1; v.totalHeld = (v.totalHeld || 0) + 1; }
+    else if (status === 'slipped') { v.streak = 0; }
+  }
+  save();
+}
+function delVirtue(id) { state.virtues = state.virtues.filter(x => x.id !== id); save(); }
+function addMission() {
+  const title = document.getElementById('newMissionTitle').value.trim();
+  const desc = document.getElementById('newMissionDesc').value.trim();
+  if (!title) return;
+  state.missions.push({ id: Date.now(), title, desc, pct: 0, note: "" });
+  document.getElementById('newMissionTitle').value = ""; document.getElementById('newMissionDesc').value = "";
+  save();
+}
+function stepMission(id, delta) { const m = state.missions.find(x => x.id === id); if (!m) return; m.pct = Math.max(0, Math.min(100, (m.pct || 0) + delta)); save(); }
+function setMissionDone(id) { const m = state.missions.find(x => x.id === id); if (!m) return; m.pct = m.pct === 100 ? 0 : 100; save(); }
+function updateMissionNote(id, val) { const m = state.missions.find(x => x.id === id); if (!m) return; m.note = val; save(false); }
+function delMission(id) { state.missions = state.missions.filter(x => x.id !== id); save(); }
+function clearPersonalCode() { if (!confirm("Clear all your personal Sins, Virtues & Missions?")) return; state.virtues = []; state.missions = []; save(); }
+
+// === FOCUS ENGINE (CIRCULAR RING + REGAIN GRACE + AUTO-PLAY AUDIO) ===
+const RING_CIRC = 2 * Math.PI * 98;
 let ratioStudy = 60, ratioReward = 10, isExamSim = false, timerSecs = 3600, endTimeMs = 0;
 let timerInterval = null, running = false, elapsedSecs = 0, nextProofAt = 0, proofCode = "", proofTimer = null;
+let regainGraceUntil = 0, graceInterval = null;
 
-function setMode(study, reward, label, sim) {
+function grantRegainGrace(secs = 30) {
+  regainGraceUntil = Date.now() + secs * 1000;
+  clearInterval(graceInterval);
+  const btn = document.getElementById('regainBtn');
+  const tick = () => {
+    const left = Math.ceil((regainGraceUntil - Date.now()) / 1000);
+    if (left > 0) { btn.textContent = `🛡 Safe Switch (${left}s)`; btn.classList.add('good'); btn.classList.remove('sec'); }
+    else { clearInterval(graceInterval); btn.textContent = "🛡 Pair Regain (30s)"; btn.classList.remove('good'); btn.classList.add('sec'); }
+  };
+  tick(); graceInterval = setInterval(tick, 500);
+}
+function setMode(study, reward, label, sim, btn) {
   if (running) resetTimer();
   ratioStudy = study; ratioReward = reward; isExamSim = sim; timerSecs = study * 60;
   document.getElementById('modeBadge').textContent = label;
+  if (btn) {
+    document.querySelectorAll('#modePills .mode-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
   updateTimerUI();
 }
 function updateTimerUI() {
+  const total = Math.max(1, ratioStudy * 60);
   const s = Math.max(0, timerSecs);
   document.getElementById('timerDisplay').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  const frac = s / total;
+  document.getElementById('timerRing').style.strokeDashoffset = (RING_CIRC * (1 - frac)).toFixed(2);
+  document.getElementById('minimalTimerBar').style.width = `${(frac * 100).toFixed(1)}%`;
 }
 function toggleTimer() {
   if (running) {
     if (isExamSim) { alert("Pause is disabled in Exam Simulation Mode!"); return; }
     clearInterval(timerInterval); running = false;
-    document.getElementById('startBtn').textContent = "Resume";
+    document.getElementById('startBtn').textContent = "RESUME FOCUS";
     syncToCloud('Idle');
   } else {
     running = true;
     endTimeMs = Date.now() + timerSecs * 1000;
-    document.getElementById('startBtn').textContent = isExamSim ? "Sim Locked" : "Pause";
+    grantRegainGrace(20);
+    if (state.autoPlayAudio && !audioPlaying) startSynthTrack(state.audioTrack || 'beta16');
+    document.getElementById('startBtn').textContent = isExamSim ? "SIMULATION LOCKED" : "PAUSE FOCUS";
     syncToCloud(isExamSim ? 'Exam Sim' : 'In Focus');
     if ((ratioReward > 0 || isExamSim) && nextProofAt === 0) {
       nextProofAt = elapsedSecs + (20 + Math.floor(Math.random() * 15)) * 60;
@@ -531,7 +1567,8 @@ function toggleTimer() {
       }
       if (timerSecs <= 0) {
         clearInterval(timerInterval); running = false;
-        document.getElementById('startBtn').textContent = "Start";
+        document.getElementById('startBtn').textContent = "START FOCUS";
+        if (audioPlaying && state.autoPlayAudio) toggleFocusAudio();
         if (ratioReward > 0 || isExamSim) {
           const subj = document.getElementById('focusSubj').value || state.selectedSubj;
           const tag = document.getElementById('studyTag').value;
@@ -539,7 +1576,7 @@ function toggleTimer() {
           state.subjMins[subj] = (state.subjMins[subj] || 0) + ratioStudy;
           state.bankMins += ratioReward;
           syncToCloud('Idle');
-          alert(isExamSim ? "Exam Sim complete! Log marks in Tools -> Panic Sheet." : `Done! +${ratioStudy}m (${subj}), +${ratioReward}m banked.`);
+          alert(isExamSim ? "Exam Sim complete! Log marks in Sleep & Panic Sheet." : `Done! +${ratioStudy}m (${subj}), +${ratioReward}m banked.`);
         } else { alert("Break over! Lock back in."); }
         timerSecs = ratioStudy * 60; elapsedSecs = 0; nextProofAt = 0; save();
       }
@@ -550,10 +1587,9 @@ function toggleTimer() {
 function resetTimer() {
   clearInterval(timerInterval); running = false;
   timerSecs = ratioStudy * 60; elapsedSecs = 0; nextProofAt = 0;
-  document.getElementById('startBtn').textContent = "Start";
+  document.getElementById('startBtn').textContent = "START FOCUS";
   updateTimerUI(); syncToCloud('Idle');
 }
-
 function triggerProofCheck() {
   proofCode = String(1000 + Math.floor(Math.random() * 9000));
   document.getElementById('proofCode').textContent = proofCode;
@@ -588,19 +1624,16 @@ function calcIntegrity() {
   return total === 0 ? 100 : Math.max(0, Math.round((state.proofPassed / total) * 100));
 }
 function cashOutScroll() {
-  if ((state.activeMins + state.passiveMins) / 60 < state.dailyGoalHrs) {
-    alert(`Vault locked until you hit ${state.dailyGoalHrs}h today.`); return;
-  }
+  if ((state.activeMins + state.passiveMins) / 60 < state.dailyGoalHrs) { alert(`Vault locked until you hit ${state.dailyGoalHrs}h today.`); return; }
   if (state.bankMins <= 0) { alert("No banked minutes."); return; }
   const m = state.bankMins; state.bankMins = 0; save();
   alert(`Unlocked ${m}m! Stop when your timer rings.`);
 }
-
-// App-leave & Focus Breach Detection
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (activeTestData) recordTestBreach('App Switched / Minimized');
     else if (running && (ratioReward > 0 || isExamSim)) {
+      if (Date.now() < regainGraceUntil) return;
       if (!isExamSim) toggleTimer();
       logSlipUp('Left app during focus');
     }
@@ -608,29 +1641,14 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('blur', () => { if (activeTestData) recordTestBreach('Overlay / Split-Screen Focus Loss'); });
 
-// Offline Brown Noise
-let audioCtx = null, noiseNode = null;
-function toggleNoise() {
-  if (noiseNode) { noiseNode.stop(); noiseNode = null; document.getElementById('noiseBtn').textContent = "🔇 Noise"; return; }
-  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-  const buf = audioCtx.createBuffer(1, 2 * audioCtx.sampleRate, audioCtx.sampleRate), out = buf.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < out.length; i++) { const w = Math.random() * 2 - 1; out[i] = (last + 0.02 * w) / 1.02; last = out[i]; out[i] *= 2.5; }
-  noiseNode = audioCtx.createBufferSource(); noiseNode.buffer = buf; noiseNode.loop = true;
-  noiseNode.connect(audioCtx.destination); noiseNode.start();
-  document.getElementById('noiseBtn').textContent = "🔊 Noise";
-}
-
-// === IN-APP PDF READER (AUTO 30s WORD-CLICK) ===
+// === PDF READER ===
 let loadedPdf = null, pdfWordTimer = null, pdfAutoLoop = null, currentPageWords = [];
 document.getElementById('studyPdfFile').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f || !window.pdfjsLib) return;
   try {
     loadedPdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
     state.pdfPage = Math.min(Math.max(1, state.pdfPage || 1), loadedPdf.numPages);
-    renderPdfPage(state.pdfPage);
-    syncToCloud('In PDF');
-    scheduleAutoPdfCheck();
+    renderPdfPage(state.pdfPage); syncToCloud('In PDF'); scheduleAutoPdfCheck();
   } catch (err) { alert("Could not open PDF. Make sure internet is on once so PDF.js loads."); }
 });
 async function renderPdfPage(num) {
@@ -650,11 +1668,10 @@ function turnPdfPage(d) { if (!loadedPdf) return; const n = state.pdfPage + d; i
 function toggleFloatNotes() { document.getElementById('floatNotesBox').classList.toggle('hidden'); }
 function scheduleAutoPdfCheck() {
   clearTimeout(pdfAutoLoop);
-  const delay = (15 + Math.floor(Math.random() * 10)) * 60000;
   pdfAutoLoop = setTimeout(() => {
     if (loadedPdf && document.getElementById('tab-reader').classList.contains('active')) triggerPdfWordCheck();
     scheduleAutoPdfCheck();
-  }, delay);
+  }, (15 + Math.floor(Math.random() * 10)) * 60000);
 }
 function triggerPdfWordCheck() {
   const word = currentPageWords.length ? currentPageWords[Math.floor(Math.random() * currentPageWords.length)] : "FOCUS";
@@ -669,19 +1686,16 @@ function triggerPdfWordCheck() {
 }
 function passPdfWordCheck() { clearInterval(pdfWordTimer); document.getElementById('pdfWordPop').style.display = 'none'; state.proofPassed++; save(); }
 
-// === SYLLABUS, PDF AUTO-SORTER & MASTERY ===
+// === SYLLABUS ===
 document.getElementById('portionPdfInput').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f || !window.pdfjsLib) return;
   try {
     const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
     let txt = "";
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const p = await pdf.getPage(i);
-      txt += (await p.getTextContent()).items.map(x => x.str).join(' ') + "\n";
-    }
+    for (let i = 1; i <= pdf.numPages; i++) { const p = await pdf.getPage(i); txt += (await p.getTextContent()).items.map(x => x.str).join(' ') + "\n"; }
     document.getElementById('rawPortionText').value = txt;
-    alert("PDF text extracted! Review lines and tap Auto-Sort.");
-  } catch (err) { alert("Failed to read PDF. Try pasting the text manually."); }
+    alert("PDF text extracted! Tap Auto-Sort Portions.");
+  } catch (err) { alert("Failed to read PDF."); }
 });
 function parsePortionText() {
   const lines = document.getElementById('rawPortionText').value.split('\n').map(l => l.trim()).filter(Boolean);
@@ -709,132 +1723,79 @@ function delChapter(id) { state.chapters = state.chapters.filter(c => c.id !== i
 function toggleStage(id, idx) {
   const ch = state.chapters.find(c => c.id === id); if (!ch) return;
   if (idx === 4 && !ch.stages[4]) {
-    if ((state.subjMins[ch.subj] || 0) < 30 && !isAdminUnlocked) {
-      alert(`Minimum Time Gate: Log at least 30m of study on ${ch.subj} before claiming Mastery.`); return;
-    }
+    if ((state.subjMins[ch.subj] || 0) < 30 && !isAdminUnlocked) { alert(`Log at least 30m on ${ch.subj} before claiming Mastery.`); return; }
     if (isAdminUnlocked) { ch.stages[4] = true; ch.pendingAdmin = false; ch.masteredAt = todayNow; save(); return; }
     ch.pendingAdmin = true;
-    if (db && currentUid) {
-      db.ref(`rooms/${safeKey(state.roomCode)}/masteryRequests`).push({ user: state.myName, subj: ch.subj, chap: ch.name, ts: nowMs() });
-    }
+    if (db && currentUid) db.ref(`rooms/${safeKey(state.roomCode)}/masteryRequests`).push({ user: state.myName, subj: ch.subj, chap: ch.name, ts: nowMs() });
     quickMsg(`🎯 Claimed Mastery on ${ch.subj}: ${ch.name} — awaiting Admin Test!`);
     save(); return;
   }
   ch.stages[idx] = !ch.stages[idx]; save();
 }
 
-// === ADMIN MASTERY TESTS, APPROVALS & STRICT LOCK ===
+// === ADMIN TESTS ===
 let activeTestData = null, testBreaches = [], testTimerInt = null;
-function prefillTest(user, chap) {
-  document.getElementById('testTargetUser').value = user;
-  document.getElementById('testChapName').value = chap;
-}
+function prefillTest(user, chap) { document.getElementById('testTargetUser').value = user; document.getElementById('testChapName').value = chap; }
 function pushMasteryTest() {
-  const user = document.getElementById('testTargetUser').value.trim();
-  const chap = document.getElementById('testChapName').value.trim();
+  const user = document.getElementById('testTargetUser').value.trim(), chap = document.getElementById('testChapName').value.trim();
   const qs = document.getElementById('testQuestionsRaw').value.split('\n').map(x => x.trim()).filter(Boolean);
   if (!user || !qs.length) { alert("Enter target name & questions."); return; }
   if (!db || !currentUid) { alert("Not connected to Firebase."); return; }
-  db.ref(`rooms/${safeKey(state.roomCode)}/tests/${safeKey(user)}`).set({
-    chap: chap || "Mastery Check", qs, created: nowMs(), perQSec: 90
-  }).then(() => alert(`Test pushed to ${user}!`))
-    .catch(err => alert("Permission denied — verify your UID in Firebase Rules."));
+  db.ref(`rooms/${safeKey(state.roomCode)}/tests/${safeKey(user)}`).set({ chap: chap || "Mastery Check", qs, created: nowMs(), perQSec: 90 })
+    .then(() => alert(`Test pushed to ${user}!`)).catch(() => alert("Permission denied — verify UID in Firebase Rules."));
 }
-function saveTestToBank() {
-  const chap = document.getElementById('testChapName').value.trim();
-  const qs = document.getElementById('testQuestionsRaw').value.trim();
-  if (!chap || !qs) return;
-  state.testBank.push({ chap, qs }); save();
-}
-function loadTestFromBank(idx) {
-  const t = state.testBank[idx]; if (!t) return;
-  document.getElementById('testChapName').value = t.chap;
-  document.getElementById('testQuestionsRaw').value = t.qs;
-}
+function saveTestToBank() { const chap = document.getElementById('testChapName').value.trim(), qs = document.getElementById('testQuestionsRaw').value.trim(); if (!chap || !qs) return; state.testBank.push({ chap, qs }); save(); }
+function loadTestFromBank(idx) { const t = state.testBank[idx]; if (!t) return; document.getElementById('testChapName').value = t.chap; document.getElementById('testQuestionsRaw').value = t.qs; }
 function approveMastery(user, chap, subKey, passed) {
   if (!db) return;
   db.ref(`rooms/${safeKey(state.roomCode)}/tests/${safeKey(user)}_result`).set({ chap, passed, ts: nowMs() })
     .then(() => {
-      quickMsg(passed ? `✅ Admin APPROVED Mastery for ${user} (${chap})!` : `❌ Admin REJECTED Mastery for ${user} (${chap}) — revise & retry.`);
+      quickMsg(passed ? `✅ Admin APPROVED Mastery for ${user} (${chap})!` : `❌ Admin REJECTED Mastery for ${user} (${chap}).`);
       if (subKey) db.ref(`rooms/${safeKey(state.roomCode)}/submissions/${subKey}`).remove();
-    }).catch(() => alert("Admin permission required in Firebase Rules."));
+    }).catch(() => alert("Admin permission required."));
 }
 function openAssignedTest() {
   if (!activeTestData) return;
   testBreaches = []; document.getElementById('testBreachCount').textContent = "0";
   document.getElementById('testWatermark').textContent = `${state.myName} • ${state.roomCode}`;
-  document.getElementById('testQuestionsArea').innerHTML = activeTestData.qs.map((q,i) =>
-    `<div style="margin-bottom:8px;"><b>${esc(q)}</b><textarea id="tAns${i}" placeholder="Your answer..."></textarea></div>`
-  ).join('');
+  document.getElementById('testQuestionsArea').innerHTML = activeTestData.qs.map((q,i) => `<div style="margin-bottom:8px;"><b>${esc(q)}</b><textarea id="tAns${i}" placeholder="Your answer..."></textarea></div>`).join('');
   let secs = activeTestData.qs.length * (activeTestData.perQSec || 90);
   clearInterval(testTimerInt);
-  testTimerInt = setInterval(() => {
-    secs--;
-    document.getElementById('testTimerDisp').textContent = `${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
-    if (secs <= 0) submitAssignedTest();
-  }, 1000);
+  testTimerInt = setInterval(() => { secs--; document.getElementById('testTimerDisp').textContent = `${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`; if (secs <= 0) submitAssignedTest(); }, 1000);
   syncToCloud('Taking Test'); openModal('activeTestModal');
 }
-function recordTestBreach(type) {
-  testBreaches.push(`${new Date(nowMs()).toLocaleTimeString()} - ${type}`);
-  document.getElementById('testBreachCount').textContent = testBreaches.length;
-}
+function recordTestBreach(type) { testBreaches.push(`${new Date(nowMs()).toLocaleTimeString()} - ${type}`); document.getElementById('testBreachCount').textContent = testBreaches.length; }
 function submitAssignedTest() {
-  clearInterval(testTimerInt);
-  if (!activeTestData) return;
+  clearInterval(testTimerInt); if (!activeTestData) return;
   const answers = activeTestData.qs.map((q,i) => ({ q, a: document.getElementById('tAns'+i)?.value || '' }));
-  if (db && currentUid) {
-    db.ref(`rooms/${safeKey(state.roomCode)}/submissions`).push({
-      user: state.myName, chap: activeTestData.chap, answers, breaches: testBreaches, ts: nowMs()
-    });
-  }
-  activeTestData = null;
-  document.getElementById('pendingTestBanner').classList.add('hidden');
-  closeModal('activeTestModal'); syncToCloud('Idle');
-  alert("Test submitted to Admin for review!");
+  if (db && currentUid) db.ref(`rooms/${safeKey(state.roomCode)}/submissions`).push({ user: state.myName, chap: activeTestData.chap, answers, breaches: testBreaches, ts: nowMs() });
+  activeTestData = null; document.getElementById('pendingTestBanner').classList.add('hidden');
+  closeModal('activeTestModal'); syncToCloud('Idle'); alert("Test submitted to Admin!");
 }
 function pushSyllabusToRoom() {
   if (!db || !currentUid) { alert("Not connected to Firebase."); return; }
-  db.ref(`rooms/${safeKey(state.roomCode)}/sharedSyllabus`).set(state.chapters)
-    .then(() => alert("Syllabus pushed to everyone in the room!"))
-    .catch(() => alert("Permission denied — verify your UID in Firebase Rules."));
+  db.ref(`rooms/${safeKey(state.roomCode)}/sharedSyllabus`).set(state.chapters).then(() => alert("Syllabus pushed!")).catch(() => alert("Permission denied."));
 }
-function exportWeeklyReport() {
-  const txt = `📊 Weekly Squad Report (${state.roomCode})\n${document.getElementById('adminMasterView').innerText}`;
-  navigator.clipboard?.writeText(txt); alert("Weekly report copied to clipboard!");
-}
+function exportWeeklyReport() { navigator.clipboard?.writeText(`📊 Weekly Squad Report (${state.roomCode})\n${document.getElementById('adminMasterView').innerText}`); alert("Copied!"); }
 
-// === SLEEP, DEBRIEF, TOP-3, ERRORS & SCHROEDER ===
-function addTop3() {
-  const v = document.getElementById('top3Input').value.trim();
-  if (!v || state.top3.length >= 3) return;
-  state.top3.push({ t: v, d: false }); document.getElementById('top3Input').value = ""; save();
-}
+// === SLEEP, TOP-3, ERRORS, SCHROEDER ===
+function addTop3() { const v = document.getElementById('top3Input').value.trim(); if (!v || state.top3.length >= 3) return; state.top3.push({ t: v, d: false }); document.getElementById('top3Input').value = ""; save(); }
 function delTop3(i) { state.top3.splice(i, 1); save(); }
 function fmtT(d) { return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
-function calcBedtimes() {
-  const [h,m] = document.getElementById('wakeTime').value.split(':').map(Number), w = new Date(); w.setHours(h,m,0,0);
-  document.getElementById('sleepResults').innerHTML = [6,5,4].map(c => `<div>• <b>${fmtT(new Date(w - (c*90+15)*60000))}</b> (${c*1.5}h)</div>`).join('');
-}
-function calcWakeFromNow() {
-  const n = Date.now();
-  document.getElementById('sleepResults').innerHTML = [3,4,5].map(c => `<div>• <b>${fmtT(new Date(n + (c*90+15)*60000))}</b> (${c*1.5}h${c<4?' ⚠️Low':''})</div>`).join('');
-}
+function calcBedtimes() { const [h,m] = document.getElementById('wakeTime').value.split(':').map(Number), w = new Date(); w.setHours(h,m,0,0); document.getElementById('sleepResults').innerHTML = [6,5,4].map(c => `<div class="msg"><b>${fmtT(new Date(w - (c*90+15)*60000))}</b> • ${c*1.5}h (${c} cycles)</div>`).join(''); }
+function calcWakeFromNow() { const n = Date.now(); document.getElementById('sleepResults').innerHTML = [3,4,5].map(c => `<div class="msg"><b>${fmtT(new Date(n + (c*90+15)*60000))}</b> • ${c*1.5}h${c<4?' ⚠ Low':''}</div>`).join(''); }
 function showNightlyDebrief() {
   const h = ((state.activeMins + state.passiveMins) / 60).toFixed(1);
-  document.getElementById('debriefBox').innerHTML = `<div class="msg"><b>Debrief:</b> ${h}/${state.dailyGoalHrs}h studied • ${calcIntegrity()}% Integrity • ${state.top3.filter(x=>x.d).length}/${state.top3.length} Top-3 done.</div>`;
+  const vHeld = state.virtues.filter(v => v.today === 'held').length;
+  document.getElementById('debriefBox').innerHTML = `<div class="msg"><b>Debrief:</b> ${h}/${state.dailyGoalHrs}h studied • ${calcIntegrity()}% Integrity • ${state.top3.filter(x=>x.d).length}/${state.top3.length} Top-3 • ${vHeld}/${state.virtues.length} Virtues held.</div>`;
 }
 function addError() {
-  const d = document.getElementById('errDesc').value.trim(), sc = document.getElementById('mockScore').value.trim();
-  if (!d && !sc) return;
+  const d = document.getElementById('errDesc').value.trim(), sc = document.getElementById('mockScore').value.trim(); if (!d && !sc) return;
   state.errors.unshift({ subj: document.getElementById('errSubj').value, type: document.getElementById('errType').value, desc: d, score: sc, date: todayNow });
   document.getElementById('errDesc').value = ""; document.getElementById('mockScore').value = ""; save();
 }
 function delError(i) { state.errors.splice(i, 1); save(); }
-function useFreezeToken() {
-  if (state.freezeTokens <= 0) { alert("No tokens left."); return; }
-  state.freezeTokens--; state.streak++; save(); alert("Streak Freeze applied!");
-}
+function useFreezeToken() { if (state.freezeTokens <= 0) { alert("No tokens left."); return; } state.freezeTokens--; state.streak++; save(); alert("Streak Freeze applied!"); }
 function daysLeft() { return Math.ceil((new Date(state.examDate + "T00:00:00") - new Date(nowMs())) / 86400000); }
 function logSchroeder(m) {
   if (daysLeft() <= 21) { alert("Auto-frozen (within 21 days of exam)."); return; }
@@ -843,11 +1804,11 @@ function logSchroeder(m) {
   state.schroederMins += m; save();
 }
 
-// === SQUAD, LIVE SYNC & VOICE NOTES ===
+// === SQUAD, LIVE SYNC & VOICE ===
 let mediaRec = null, audioChunks = [], voiceStopTimer = null;
 async function toggleVoiceNote() {
   const btn = document.getElementById('voiceBtn');
-  if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); clearTimeout(voiceStopTimer); btn.textContent = "🎤 Record Voice"; return; }
+  if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); clearTimeout(voiceStopTimer); btn.textContent = "🎤 Voice"; return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
@@ -856,54 +1817,45 @@ async function toggleVoiceNote() {
     mediaRec.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
     mediaRec.onstop = () => {
       stream.getTracks().forEach(t => t.stop());
-      const reader = new FileReader();
-      reader.onloadend = () => sendChat(null, reader.result);
+      const reader = new FileReader(); reader.onloadend = () => sendChat(null, reader.result);
       reader.readAsDataURL(new Blob(audioChunks, { type: mime || 'audio/webm' }));
     };
-    mediaRec.start(); btn.textContent = "⏹️ Stop (15s max)";
+    mediaRec.start(); btn.textContent = "⏹ Stop";
     voiceStopTimer = setTimeout(() => { if (mediaRec && mediaRec.state === 'recording') toggleVoiceNote(); }, 15000);
-  } catch (e) { alert("Mic permission needed for voice notes."); }
+  } catch (e) { alert("Mic permission needed."); }
 }
-
 function clearFirebaseListeners() { activeRefs.forEach(r => r.off()); activeRefs = []; }
 function trackRef(ref, cb) { ref.on('value', cb); activeRefs.push(ref); }
-
 function joinRoom() {
   state.myName = document.getElementById('myName').value.trim() || state.myName || "Jagan";
   state.roomCode = (document.getElementById('roomCode').value.trim() || state.roomCode || "NEON27").toUpperCase();
   save(false);
-  if (!db || !currentUid) {
-    document.getElementById('cloudStatus').textContent = "Waiting for Firebase sign-in..."; return;
-  }
+  document.getElementById('drawerUserSub').textContent = `${state.myName} • Room ${state.roomCode}`;
+  if (!db || !currentUid) { document.getElementById('cloudStatus').textContent = "Waiting for Firebase sign-in..."; return; }
   clearFirebaseListeners();
   const rKey = safeKey(state.roomCode), uKey = safeKey(state.myName);
-  document.getElementById('cloudStatus').textContent = `Live Synced: Room ${state.roomCode}`;
+  document.getElementById('cloudStatus').textContent = `Live Synced • Room ${state.roomCode}`;
   syncToCloud(running ? 'In Focus' : 'Idle');
 
-  trackRef(db.ref(`rooms/${rKey}/members`), s => {
-    const val = s.val() || {};
-    renderLeaderboard(val);
-    if (isAdminUnlocked) renderAdminMaster(val);
-  });
+  trackRef(db.ref(`rooms/${rKey}/members`), s => { const val = s.val() || {}; renderLeaderboard(val); if (isAdminUnlocked) renderAdminMaster(val); });
   trackRef(db.ref(`rooms/${rKey}/chat`).limitToLast(25), s => renderChat(Object.values(s.val() || {})));
   trackRef(db.ref(`rooms/${rKey}/tests/${uKey}`), s => {
     const val = s.val();
     if (val && val.qs) {
-      activeTestData = val;
-      document.getElementById('pendingTestBanner').classList.remove('hidden');
+      activeTestData = val; document.getElementById('pendingTestBanner').classList.remove('hidden');
       document.getElementById('pendingTestInfo').textContent = `Chapter: ${val.chap} (${val.qs.length} questions)`;
-    } else {
-      activeTestData = null;
-      document.getElementById('pendingTestBanner').classList.add('hidden');
-    }
+    } else { activeTestData = null; document.getElementById('pendingTestBanner').classList.add('hidden'); }
   });
   trackRef(db.ref(`rooms/${rKey}/tests/${uKey}_result`), s => {
     const res = s.val(); if (!res) return;
     const ch = state.chapters.find(c => c.name === res.chap);
-    if (ch && ch.pendingAdmin) {
-      ch.pendingAdmin = false;
-      if (res.passed) { ch.stages[4] = true; ch.masteredAt = todayNow; }
-      save();
+    if (ch && ch.pendingAdmin) { ch.pendingAdmin = false; if (res.passed) { ch.stages[4] = true; ch.masteredAt = todayNow; } save(); }
+  });
+  trackRef(db.ref(`rooms/${rKey}/tests/${uKey}_pardon`), s => {
+    const p = s.val();
+    if (p && p.ts && p.ts > (state.lastPardonTs || 0)) {
+      state.lastPardonTs = p.ts; state.slips = 0; state.proofMissed = 0;
+      syncToCloud(running ? 'In Focus' : 'Idle'); save(); alert("🛡 Admin cleared your penalties!");
     }
   });
   trackRef(db.ref(`rooms/${rKey}/sharedSyllabus`), s => {
@@ -921,14 +1873,13 @@ function joinRoom() {
   });
   if (isAdminUnlocked) attachAdminListeners();
 }
-
 function attachAdminListeners() {
   if (!db || !currentUid || !isAdminUnlocked) return;
   const rKey = safeKey(state.roomCode);
   trackRef(db.ref(`rooms/${rKey}/masteryRequests`).limitToLast(10), s => {
     const vals = Object.values(s.val() || {});
     document.getElementById('adminRequests').innerHTML = vals.length ? vals.map(r =>
-      `<div class="msg row" style="justify-content:space-between;"><span><b>${esc(r.user)}</b> → ${esc(r.subj)}: ${esc(r.chap)}</span><button class="btn sm" onclick="prefillTest('${esc(r.user)}','${esc(r.chap)}')">Build Test</button></div>`
+      `<div class="msg row" style="justify-content:space-between;"><span><b>${esc(r.user)}</b> → ${esc(r.subj)}: ${esc(r.chap)}</span><button class="btn sm" onclick="prefillTest('${esc(r.user)}','${esc(r.chap)}')">Build</button></div>`
     ).join('') : "No pending mastery requests.";
   });
   trackRef(db.ref(`rooms/${rKey}/submissions`).limitToLast(15), s => {
@@ -938,12 +1889,10 @@ function attachAdminListeners() {
     ).join('') || `<div class="muted">No test submissions yet.</div>`;
   });
 }
-
 function syncToCloud(status = 'Idle') {
   if (!db || !currentUid) return;
   db.ref(`rooms/${safeKey(state.roomCode)}/members/${safeKey(state.myName)}`).set({
-    name: state.myName,
-    hrs: +((state.activeMins + state.passiveMins) / 60).toFixed(1),
+    name: state.myName, hrs: +((state.activeMins + state.passiveMins) / 60).toFixed(1),
     integrity: calcIntegrity(), slips: state.slips, streak: state.streak,
     mastered: state.chapters.filter(c => c.stages[4]).length, status, updated: nowMs()
   }).catch(() => {});
@@ -957,18 +1906,19 @@ function sendChat(customText, audioData = null) {
   else { state.chat.push(msg); save(); }
 }
 function quickMsg(t) { sendChat(t); }
-function startDuel() { sendChat(`⚔️ 1v1 Focus Duel (60m) started! First to leave loses.`); setMode(60, 10, '1v1 Duel', false); toggleTimer(); }
+function startDuel() { sendChat(`⚔ 1v1 Focus Duel (60m) started! First to leave loses.`); setMode(60, 10, '1v1 Duel', false); switchTab('focus'); toggleTimer(); }
 
 function renderLeaderboard(members) {
   const arr = Object.entries(members).sort((a,b) => (b[1].hrs || 0) - (a[1].hrs || 0));
   document.getElementById('leaderboard').innerHTML = arr.map(([k, v], i) =>
-    `<div class="msg"><span class="dot ${v.status === 'Idle' ? '' : 'on'}"></span><b>#${i+1} ${esc(v.name || k)}</b> (${esc(v.status || 'Idle')}) — ${v.hrs || 0}h • ${v.integrity ?? 100}% Int • 🔥${v.streak || 1} ${(v.slips || 0) >= 3 ? '<span style="color:var(--bad);">[AFK Suspect]</span>' : ''}</div>`
+    `<div class="msg"><span class="dot ${v.status === 'Idle' ? '' : 'on'}"></span><b>#${i+1} ${esc(v.name || k)}</b> (${esc(v.status || 'Idle')}) — ${v.hrs || 0}h • ${v.integrity ?? 100}% Int • 🔥${v.streak || 1} ${(v.slips || 0) >= 3 ? '<span style="color:var(--bad);">[AFK]</span>' : ''}</div>`
   ).join('') || `<div class="muted">No squad synced yet.</div>`;
 }
 function renderAdminMaster(members) {
-  document.getElementById('adminMasterView').innerHTML = Object.entries(members).map(([k, v]) =>
-    `<div class="msg"><b>${esc(v.name || k)}</b>: ${v.hrs || 0}h | Int: ${v.integrity ?? 100}% | Mastered: ${v.mastered || 0} | Slips: ${v.slips || 0} | ${esc(v.status || 'Idle')}</div>`
-  ).join('') || "No members yet.";
+  document.getElementById('adminMasterView').innerHTML = Object.entries(members).map(([k, v]) => {
+    const nm = esc(v.name || k);
+    return `<div class="msg row" style="justify-content:space-between;"><span><b>${nm}</b>: ${v.hrs || 0}h | ${v.integrity ?? 100}% | Slips: ${v.slips || 0}</span><button class="btn good sm" onclick="pardonMember('${nm}')">🧹 Clear</button></div>`;
+  }).join('') || "No members yet.";
 }
 function renderChat(list) {
   if (running && document.getElementById('muteChatFocus').checked) return;
@@ -991,14 +1941,17 @@ function exportData() {
 function importData(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { state = JSON.parse(r.result); save(); alert("Restored!"); } catch { alert("Invalid JSON file."); } };
+  r.onload = () => { try { state = JSON.parse(r.result); if(!Array.isArray(state.virtues))state.virtues=[]; if(!Array.isArray(state.missions))state.missions=[]; if(!Array.isArray(state.customThemes))state.customThemes=[]; save(); alert("Restored!"); } catch { alert("Invalid JSON."); } };
   r.readAsText(f);
 }
 
 function renderAll() {
   const dl = daysLeft(), tm = state.activeMins + state.passiveMins, hrs = (tm / 60).toFixed(1);
-  document.getElementById('countdownPill').textContent = `${Math.max(0, dl)}d left`;
-  document.getElementById('streakBadge').textContent = `🔥 ${state.streak}d Streak`;
+  document.getElementById('countdownPill').textContent = `${Math.max(0, dl)}d`;
+  document.getElementById('streakBadge').textContent = `🔥 ${state.streak}d`;
+  document.getElementById('drawerStreak').textContent = `🔥 ${state.streak}d Streak`;
+  document.getElementById('drawerInt').textContent = `${calcIntegrity()}% Int`;
+  document.getElementById('drawerUserSub').textContent = `${state.myName} • Room ${state.roomCode}`;
   document.getElementById('freezeCount').textContent = state.freezeTokens;
   document.getElementById('dailyHoursLabel').textContent = `${hrs} / ${state.dailyGoalHrs}h`;
   document.getElementById('dailyBar').style.width = `${Math.min(100, (tm / 60) / state.dailyGoalHrs * 100)}%`;
@@ -1010,8 +1963,72 @@ function renderAll() {
   document.getElementById('bankMins').textContent = `${state.bankMins} min`;
   document.getElementById('bankStatus').textContent = (tm / 60 >= state.dailyGoalHrs) ? "UNLOCKED" : "LOCKED";
   document.getElementById('subjBreakdown').innerHTML = Object.entries(state.subjMins).map(([s, m]) => `${esc(s)}: ${(m / 60).toFixed(1)}h`).join(' • ') || "No subject hours logged yet.";
+
+  // Sync audio controls
+  document.getElementById('audioVol').value = state.audioVol;
+  document.getElementById('audioVolLabel').textContent = `${state.audioVol}%`;
+  document.getElementById('audioModSel').value = String(state.audioMod);
+  document.getElementById('autoPlayAudio').checked = !!state.autoPlayAudio;
+  updateAudioUI();
+
+  const doneT3 = state.top3.filter(x => x.d).length;
+  document.getElementById('top3Count').textContent = `${doneT3}/${state.top3.length || 3}`;
   document.getElementById('top3List').innerHTML = state.top3.map((x, i) =>
-    `<div class="msg row" style="justify-content:space-between;"><span style="cursor:pointer;flex:1;${x.d ? 'text-decoration:line-through;opacity:0.6;' : ''}" onclick="state.top3[${i}].d=!state.top3[${i}].d;save();">${x.d ? '✅' : '⬜'} ${esc(x.t)}</span><button class="del-btn" onclick="delTop3(${i})">×</button></div>`
+    `<div class="msg row" style="justify-content:space-between;"><span style="cursor:pointer;flex:1;${x.d ? 'text-decoration:line-through;opacity:0.55;' : ''}" onclick="state.top3[${i}].d=!state.top3[${i}].d;save();">${x.d ? '✓' : '○'} ${esc(x.t)}</span><button class="del-btn" onclick="delTop3(${i})">×</button></div>`
+  ).join('') || `<p class="muted" style="margin-top:4px;">Add up to 3 core tasks for today.</p>`;
+
+  // Render Personal Code
+  const vHeld = state.virtues.filter(v => v.today === 'held').length;
+  document.getElementById('virtueScoreBadge').textContent = `${vHeld}/${state.virtues.length} Held`;
+  document.getElementById('virtueBar').style.width = state.virtues.length ? `${Math.round(vHeld / state.virtues.length * 100)}%` : '0%';
+  document.getElementById('virtueList').innerHTML = state.virtues.map(v =>
+    `<div class="item-box ${v.today === 'held' ? 'held' : (v.today === 'slipped' ? 'slipped' : '')}">
+      <div class="row" style="justify-content:space-between;">
+        <span style="font-size:12px;"><b style="color:var(--good);">${esc(v.virtue)}</b> <span class="muted">vs</span> <span style="color:var(--bad);">${esc(v.sin)}</span></span>
+        <span class="row"><span class="badge">🔥${v.streak || 0}d</span><button class="del-btn" onclick="delVirtue(${v.id})">×</button></span>
+      </div>
+      <p class="muted" style="margin:4px 0 8px 0;">${esc(v.check)}</p>
+      <div class="row">
+        <button class="btn sm ${v.today === 'held' ? 'good' : 'sec'}" style="flex:1;" onclick="markVirtue(${v.id},'held')">✓ Held</button>
+        <button class="btn sm ${v.today === 'slipped' ? 'bad' : 'sec'}" style="flex:1;" onclick="markVirtue(${v.id},'slipped')">✗ Slipped</button>
+      </div>
+    </div>`
+  ).join('') || `<p class="muted" style="margin-top:8px;">No Sins & Virtues yet. Switch to <b>Import PDF</b> to upload your Blueprint.</p>`;
+
+  const mDone = state.missions.filter(m => (m.pct || 0) >= 100).length;
+  document.getElementById('missionSummaryBadge').textContent = `${mDone}/${state.missions.length} Done`;
+  document.getElementById('missionList').innerHTML = state.missions.map(m =>
+    `<div class="item-box ${(m.pct || 0) >= 100 ? 'held' : ''}">
+      <div class="row" style="justify-content:space-between;">
+        <b style="font-size:13px;">${esc(m.title)}</b>
+        <span class="row"><span class="badge">${m.pct || 0}%</span><button class="del-btn" onclick="delMission(${m.id})">×</button></span>
+      </div>
+      <p class="muted" style="margin:4px 0 6px 0;">${esc(m.desc)}</p>
+      <div class="bar-wrap"><div class="bar ${(m.pct || 0) >= 100 ? 'good' : ''}" style="width:${m.pct || 0}%;"></div></div>
+      <div class="row" style="margin-top:7px;">
+        <button class="btn sec sm" onclick="stepMission(${m.id},-5)">-5%</button>
+        <button class="btn sec sm" onclick="stepMission(${m.id},5)">+5%</button>
+        <button class="btn sm" onclick="stepMission(${m.id},10)">+10%</button>
+        <button class="btn ${(m.pct || 0) >= 100 ? 'good' : 'sec'} sm" onclick="setMissionDone(${m.id})">${(m.pct || 0) >= 100 ? '✓ Done' : 'Complete'}</button>
+      </div>
+      <input value="${esc(m.note || '')}" placeholder="Latest milestone / rep log..." style="margin-top:7px;font-size:11px;padding:7px 9px;" oninput="updateMissionNote(${m.id}, this.value)" />
+    </div>`
+  ).join('') || `<p class="muted">No Main Missions yet. Upload your Blueprint PDF in <b>Import PDF</b>.</p>`;
+
+  // Render Theme Studio Presets
+  document.getElementById('activeThemeName').textContent = state.theme === 'custom' ? 'Custom Mode' : (THEMES[state.theme]?.name || 'Tactical Crimson');
+  document.getElementById('themePresetGrid').innerHTML = Object.entries(THEMES).map(([k, t]) =>
+    `<button class="theme-card ${state.theme === k ? 'active' : ''}" onclick="applyTheme('${k}')">
+      <div class="swatches">
+        <span class="swatch" style="background:${t.bg};"></span>
+        <span class="swatch" style="background:${t.card};"></span>
+        <span class="swatch" style="background:${t.accent};"></span>
+      </div>
+      <div style="font-size:12px;font-weight:700;">${t.name}</div>
+    </button>`
+  ).join('');
+  document.getElementById('savedCustomThemes').innerHTML = state.customThemes.map((c, i) =>
+    `<span class="badge" style="display:inline-flex;align-items:center;gap:5px;padding:5px 8px;cursor:pointer;" onclick="applySavedCustom(${i})"><span style="width:8px;height:8px;border-radius:50%;background:${c.accent};display:inline-block;"></span>${esc(c.name)}<b style="margin-left:3px;color:var(--muted);" onclick="event.stopPropagation();delSavedCustom(${i});">×</b></span>`
   ).join('');
 
   document.getElementById('schroederMins').textContent = state.schroederMins;
@@ -1033,9 +2050,9 @@ function renderAll() {
     `<button class="btn sm ${s === state.selectedSubj ? '' : 'sec'}" onclick="state.selectedSubj='${esc(s)}';save();">${esc(s)}</button>`
   ).join('');
   document.getElementById('chapterList').innerHTML = state.chapters.filter(c => c.subj === state.selectedSubj).map(c =>
-    `<div class="chap-item"><div class="row" style="justify-content:space-between;"><b>${esc(c.name)}</b><span class="row"><span class="muted">${esc(c.examDate || '')}</span><button class="del-btn" onclick="delChapter(${c.id})">×</button></span></div>` +
+    `<div class="item-box"><div class="row" style="justify-content:space-between;"><b>${esc(c.name)}</b><span class="row"><span class="muted">${esc(c.examDate || '')}</span><button class="del-btn" onclick="delChapter(${c.id})">×</button></span></div>` +
     STAGES.map((st, i) => `<span class="stage-dot ${c.stages[i] ? 'done' : (i === 4 && c.pendingAdmin ? 'pending' : '')}" onclick="toggleStage(${c.id},${i})">${i === 4 && c.pendingAdmin ? 'Pending Test' : st}</span>`).join('') + `</div>`
-  ).join('') || `<p class="muted">No chapters yet.</p>`;
+  ).join('') || `<p class="muted" style="margin-top:8px;">No chapters yet.</p>`;
 
   const mastered = state.chapters.filter(c => c.stages[4]);
   document.getElementById('masterySummary').textContent = `${mastered.length}/${state.chapters.length} Mastered`;
@@ -1053,9 +2070,10 @@ function renderAll() {
   ).join('');
 }
 
-// === BOOT & FIREBASE AUTH ===
-applyTheme(state.theme);
-if (state.customAccent) applyCustomAccent(state.customAccent);
+// === BOOT ===
+applyVars(state.theme === 'custom' && state.customColors ? state.customColors : (THEMES[state.theme] || THEMES.tactical));
+syncThemeInputs();
+updateTimerUI();
 renderAll();
 if (!state.seenGuide) openModal('guideModal');
 
